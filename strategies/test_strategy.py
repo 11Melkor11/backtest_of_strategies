@@ -109,7 +109,6 @@ class DoubleEMAStrategy:
 
         return None
 
-# ============================================================
 # 📊 РЕЗУЛЬТАТЫ БЭКТЕСТА
 # ============================================================
 # 📈 Анализ лонг-сделок:
@@ -118,7 +117,10 @@ class DoubleEMAStrategy:
 # Всего сделок: 268
 # Win Rate: 17.54%
 # Profit Factor: 1.03
-# Max Drawdown: -11526.49
+# Sharpe Ratio: 13.44
+# Calmar Ratio: 0.68
+# Omega Ratio: 1.05
+# Max Drawdown: -18167.13 (-108.47%)
 # 📈 Общий профит: 2440.24
 #
 #
@@ -128,10 +130,18 @@ class DoubleEMAStrategy:
 # Всего сделок: 281
 # Win Rate: 18.86%
 # Profit Factor: 1.19
-# Max Drawdown: -11526.49
+# Sharpe Ratio: 40.35
+# Calmar Ratio: 15.29
+# Omega Ratio: 1.16
+# Max Drawdown: -7523.85 (-30.95%)
 # 📈 Общий профит: 15563.48
 #
+#
+# 📊 Общая статистика:
 # Всего сделок: 549 (268 лонгов + 281 шортов)
+# Sharpe Ratio: 27.46
+# Calmar Ratio: 11.69
+# Omega Ratio: 1.11
 #
 # 📈 Дополнительная статистика:
 # Начальный капитал: $10,000.00
