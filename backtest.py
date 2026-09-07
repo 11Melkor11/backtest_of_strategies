@@ -68,6 +68,11 @@ class BacktestEngine:
         else:  # short
             actual_price = price * (1 - self.slippage_pct / 100)
 
+        # Рассчитываем размер позиции
+        # Используем 95% текущего капитала для позиции
+        position_value = self.current_capital * 0.95
+        position_size = position_value / actual_price
+
         self.open_position = {
             'signal': position['signal'],
             'enter_price': actual_price,
@@ -75,7 +80,9 @@ class BacktestEngine:
             'take_profit': position['take_profit'],
             'stop_loss': position['stop_loss'],
             'bars_held': 0,
-            'kline_index': position.get('kline_index', 0)
+            'kline_index': position.get('kline_index', 0),
+            'position_size': position_size,  # Количество единиц актива
+            'position_value': position_value  # Стоимость позиции в долларах
         }
 
     def close_trade(self, time: str, price: float, reason: str) -> Optional[Trade]:
@@ -93,6 +100,8 @@ class BacktestEngine:
         position = self.open_position
         enter_price = position['enter_price']
         signal = position['signal']
+        position_size = position.get('position_size', 0)
+        position_value = position.get('position_value', 0)
 
         # Применяем проскальзывание
         if signal == 'long':
@@ -100,18 +109,24 @@ class BacktestEngine:
         else:  # short
             actual_exit_price = price * (1 + self.slippage_pct / 100)
 
-        # Рассчитываем PnL
+        # Рассчитываем PnL с учетом размера позиции
         if signal == 'long':
-            gross_pnl = actual_exit_price - enter_price
+            price_diff = actual_exit_price - enter_price
         else:  # short
-            gross_pnl = enter_price - actual_exit_price
+            price_diff = enter_price - actual_exit_price
 
-        # Вычитаем комиссию
-        commission = enter_price * (self.commission_pct / 100)
+        # PnL = изменение цены * количество единиц
+        gross_pnl = price_diff * position_size
+
+        # Комиссия = стоимость позиции * процент комиссии
+        commission = position_value * (self.commission_pct / 100)
         net_pnl = gross_pnl - commission
 
-        # Рассчитываем процент PnL
-        pnl_pct = (net_pnl / enter_price) * 100
+        # Процент PnL относительно стоимости позиции
+        if position_value > 0:
+            pnl_pct = (net_pnl / position_value) * 100
+        else:
+            pnl_pct = 0
 
         trade = Trade(
             signal=signal,
@@ -170,18 +185,28 @@ class BacktestEngine:
 
         Args:
             side: 'long', 'short' или None для всех сделок
+
+        Returns:
+            Словарь с метриками
         """
         if side:
             trades = [t for t in self.trades if t.signal == side]
+            # Для групп используем общую equity curve для просадки
+            equity_curve = self.equity_curve
         else:
             trades = self.trades
+            equity_curve = self.equity_curve
 
         if not trades:
             return {
                 'total_trades': 0,
                 'win_rate': 0,
                 'profit_factor': 0,
+                'sharpe_ratio': 0,
+                'calmar_ratio': 0,
+                'omega_ratio': 0,
                 'max_drawdown': 0,
+                'max_drawdown_pct': 0,
                 'total_profit': 0
             }
 
@@ -196,26 +221,114 @@ class BacktestEngine:
         gross_loss = abs(sum(t.pnl for t in losing_trades)) if losing_trades else 0
         profit_factor = gross_profit / gross_loss if gross_loss > 0 else float('inf')
 
-        # Max Drawdown
-        if self.equity_curve:
-            peak = self.equity_curve[0]
+        # Returns для каждой сделки (используем pnl_pct)
+        returns = [t.pnl_pct / 100 for t in trades]
+
+        # Max Drawdown для ВСЕЙ стратегии (одинаковый для всех групп)
+        if equity_curve:
+            peak = equity_curve[0]
             max_dd = 0
-            for value in self.equity_curve:
+            max_dd_pct = 0
+            for value in equity_curve:
                 if value > peak:
                     peak = value
                 dd = value - peak
+                dd_pct = (dd / peak) * 100 if peak > 0 else 0
                 if dd < max_dd:
                     max_dd = dd
+                if dd_pct < max_dd_pct:
+                    max_dd_pct = dd_pct
         else:
             max_dd = 0
+            max_dd_pct = 0
 
         total_profit = sum(t.pnl for t in trades)
+
+        # ============ SHARPE RATIO ============
+        if len(returns) > 1:
+            avg_return = np.mean(returns)
+            std_return = np.std(returns, ddof=1)
+
+            if std_return > 0:
+                # Период торговли в годах
+                if self.data is not None and len(self.data) > 0:
+                    total_minutes = len(self.data)
+                    total_days = total_minutes / (24 * 60)
+                    total_years = total_days / 365
+
+                    # Количество сделок в году (для этой группы)
+                    trades_per_year = total_trades / total_years if total_years > 0 else total_trades
+
+                    # Годовой Sharpe Ratio
+                    sharpe_ratio = (avg_return / std_return) * np.sqrt(trades_per_year)
+                else:
+                    sharpe_ratio = (avg_return / std_return) * np.sqrt(252)
+            else:
+                sharpe_ratio = 0
+        else:
+            sharpe_ratio = 0
+
+        # ============ CALMAR RATIO ============
+        # Для групп: Calmar = Годовая доходность группы / Общая максимальная просадка
+        # Для общей статистики: Calmar = Среднее от Calmar long и short
+
+        if side is None:
+            # Для общей статистики - среднее значение от long и short
+            long_metrics = self.calculate_metrics('long')
+            short_metrics = self.calculate_metrics('short')
+
+            calmar_values = []
+            if long_metrics['total_trades'] > 0:
+                calmar_values.append(long_metrics['calmar_ratio'])
+            if short_metrics['total_trades'] > 0:
+                calmar_values.append(short_metrics['calmar_ratio'])
+
+            calmar_ratio = np.mean(calmar_values) if calmar_values else 0
+        else:
+            # Для отдельной группы
+            if max_dd_pct < 0:
+                # Доходность для этой группы сделок
+                total_return_pct = (total_profit / self.initial_capital) * 100
+
+                # Период торговли
+                if self.data is not None and len(self.data) > 0:
+                    total_minutes = len(self.data)
+                    total_days = total_minutes / (24 * 60)
+                    total_years = total_days / 365
+                else:
+                    total_years = 1 / 3  # Предполагаем 4 месяца
+
+                if total_years > 0:
+                    # Годовая доходность
+                    annual_return_pct = total_return_pct / total_years
+
+                    # Calmar Ratio = Годовая доходность / |Максимальная просадка|
+                    calmar_ratio = annual_return_pct / abs(max_dd_pct) if max_dd_pct != 0 else 0
+                else:
+                    calmar_ratio = 0
+            else:
+                calmar_ratio = 0
+
+        # ============ OMEGA RATIO ============
+        threshold = 0
+
+        gains = [r for r in returns if r > threshold]
+        losses = [abs(r) for r in returns if r < threshold]
+
+        sum_gains = sum(gains) if gains else 0
+        sum_losses = sum(losses) if losses else 0
+
+        omega_ratio = sum_gains / sum_losses if sum_losses > 0 else float('inf')
 
         return {
             'total_trades': total_trades,
             'win_rate': win_rate,
             'profit_factor': profit_factor,
+            'sharpe_ratio': sharpe_ratio,
+            'calmar_ratio': calmar_ratio,
+            'omega_ratio': omega_ratio,
             'max_drawdown': max_dd,
+            'max_drawdown_pct': max_dd_pct,
             'total_profit': total_profit
         }
 
@@ -232,7 +345,9 @@ class BacktestEngine:
             report.append(f"Всего сделок: {long_metrics['total_trades']}")
             report.append(f"Win Rate: {long_metrics['win_rate']:.2f}%")
             report.append(f"Profit Factor: {long_metrics['profit_factor']:.2f}")
-            report.append(f"Max Drawdown: {long_metrics['max_drawdown']:.2f}")
+            report.append(f"Sharpe Ratio: {long_metrics['sharpe_ratio']:.2f}")
+            report.append(f"Calmar Ratio: {long_metrics['calmar_ratio']:.2f}")
+            report.append(f"Omega Ratio: {long_metrics['omega_ratio']:.2f}")
             report.append(f"📈 Общий профит: {long_metrics['total_profit']:.2f}")
         else:
             report.append("Нет лонг-сделок")
@@ -249,7 +364,9 @@ class BacktestEngine:
             report.append(f"Всего сделок: {short_metrics['total_trades']}")
             report.append(f"Win Rate: {short_metrics['win_rate']:.2f}%")
             report.append(f"Profit Factor: {short_metrics['profit_factor']:.2f}")
-            report.append(f"Max Drawdown: {short_metrics['max_drawdown']:.2f}")
+            report.append(f"Sharpe Ratio: {short_metrics['sharpe_ratio']:.2f}")
+            report.append(f"Calmar Ratio: {short_metrics['calmar_ratio']:.2f}")
+            report.append(f"Omega Ratio: {short_metrics['omega_ratio']:.2f}")
             report.append(f"📈 Общий профит: {short_metrics['total_profit']:.2f}")
         else:
             report.append("Нет шорт-сделок")
@@ -259,8 +376,18 @@ class BacktestEngine:
         if total_trades > 0:
             long_count = sum(1 for t in self.trades if t.signal == 'long')
             short_count = sum(1 for t in self.trades if t.signal == 'short')
+
+            # Общие метрики
+            all_metrics = self.calculate_metrics()
+
             report.append("")
+            report.append("")
+            report.append("📊 Общая статистика:")
             report.append(f"Всего сделок: {total_trades} ({long_count} лонгов + {short_count} шортов)")
+            report.append(f"Sharpe Ratio: {all_metrics['sharpe_ratio']:.2f}")
+            report.append(f"Calmar Ratio: {all_metrics['calmar_ratio']:.2f}")
+            report.append(f"Omega Ratio: {all_metrics['omega_ratio']:.2f}")
+            report.append(f"Max Drawdown: {all_metrics['max_drawdown']:.2f} ({all_metrics['max_drawdown_pct']:.2f}%)")
 
         return "\n".join(report)
 
@@ -374,3 +501,35 @@ class BacktestEngine:
             last_time = data.iloc[-1]['timestamp']
             last_price = data.iloc[-1]['close']
             self.close_trade(last_time, last_price, 'close_signal')
+
+        # Выводим отладку
+        if self.trades:
+            winning_trades = [t for t in self.trades if t.pnl > 0]
+            losing_trades = [t for t in self.trades if t.pnl <= 0]
+
+            total_pnl = sum(t.pnl for t in self.trades)
+            winning_pnl = sum(t.pnl for t in winning_trades)
+            losing_pnl = abs(sum(t.pnl for t in losing_trades))
+
+            print(f"\n🔍 ОТЛАДКА ТОРГОВЛИ:")
+            print(f"Всего сделок: {len(self.trades)}")
+            print(f"Прибыльных: {len(winning_trades)} ({(len(winning_trades) / len(self.trades)) * 100:.2f}%)")
+            print(f"Убыточных: {len(losing_trades)} ({(len(losing_trades) / len(self.trades)) * 100:.2f}%)")
+            print(f"Общая прибыль от прибыльных: ${winning_pnl:.2f}")
+            print(f"Общий убыток от убыточных: ${losing_pnl:.2f}")
+            print(f"Чистая прибыль: ${total_pnl:.2f}")
+            print(f"Средняя прибыль на сделку: ${(winning_pnl / len(winning_trades)) if winning_trades else 0:.2f}")
+            print(f"Средний убыток на сделку: ${(losing_pnl / len(losing_trades)) if losing_trades else 0:.2f}")
+            print(
+                f"Соотношение прибыль/убыток: {(winning_pnl / len(winning_trades)) / (losing_pnl / len(losing_trades)) if winning_trades and losing_trades else 0:.2f}")
+
+            # Проверим первые несколько сделок
+            print(f"\n📋 ПЕРВЫЕ 5 СДЕЛОК:")
+            for trade in self.trades[:5]:
+                print(
+                    f"  {trade.signal}: вход ${trade.enter_price:.2f}, выход ${trade.exit_price:.2f}, PnL: ${trade.pnl:.2f} ({trade.pnl_pct:.2f}%), причина: {trade.exit_reason}")
+
+            print(f"\n📋 ПОСЛЕДНИЕ 5 СДЕЛОК:")
+            for trade in self.trades[-5:]:
+                print(
+                    f"  {trade.signal}: вход ${trade.enter_price:.2f}, выход ${trade.exit_price:.2f}, PnL: ${trade.pnl:.2f} ({trade.pnl_pct:.2f}%), причина: {trade.exit_reason}")
