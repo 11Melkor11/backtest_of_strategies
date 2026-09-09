@@ -7,4 +7,4 @@
 
 ### Ideas
 1) To create strategies, I'm going to use special libraries such as pandas_ta and talib 
-2) 
+2) Maybe I should create special tools file to use it in different strategies and don't create it everytime
