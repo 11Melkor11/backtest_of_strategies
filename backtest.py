@@ -4,13 +4,13 @@ from typing import Dict, List, Optional
 from dataclasses import dataclass
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
-from matplotlib.patches import Rectangle
+from tqdm import tqdm
 
 
 @dataclass
 class Trade:
-    """Класс для хранения информации о сделке"""
-    signal: str  # 'long' или 'short'
+    """Trade information"""
+    signal: str  # 'long' or 'short'
     enter_price: float
     exit_price: float
     enter_time: str
@@ -22,19 +22,19 @@ class Trade:
 
 
 class BacktestEngine:
-    """Движок для бэктестинга торговых стратегий"""
+    """Backtesting engine"""
 
     def __init__(self,
                  initial_capital: float = 10000,
-                 commission_pct: float = 0.0002,  # 0.02% комиссия
-                 slippage_pct: float = 0.0001):  # 0.01% проскальзывание
+                 commission_pct: float = 0.0002,  # 0.02% commission
+                 slippage_pct: float = 0.0001):  # 0.01% slippage
         """
-        Инициализация бэктестера
+        Backtest initialization
 
         Args:
-            initial_capital: Начальный капитал
-            commission_pct: Комиссия в процентах
-            slippage_pct: Проскальзывание в процентах
+            initial_capital: start capital
+            commission_pct: commission percentage
+            slippage_pct: slippage percentage
         """
         self.initial_capital = initial_capital
         self.commission_pct = commission_pct
@@ -44,32 +44,31 @@ class BacktestEngine:
         self.open_position = None
         self.equity_curve = [initial_capital]
         self.strategy = None
-        self.data = None  # Для визуализации
+        self.data = None
 
     def set_strategy(self, strategy):
-        """Устанавливает стратегию"""
+        """Strategy initialization"""
         self.strategy = strategy
 
     def open_trade(self, position: Dict, time: str, price: float) -> None:
         """
-        Открывает позицию
+        Open position
 
         Args:
-            position: Словарь с информацией о позиции
-            time: Время открытия
-            price: Цена открытия
+            position: position info
+            time: entry_time
+            price: entry_price
         """
         if self.open_position is not None:
             return
 
-        # Применяем проскальзывание
+        # Applying slippage
         if position['signal'] == 'long':
             actual_price = price * (1 + self.slippage_pct / 100)
         else:  # short
             actual_price = price * (1 - self.slippage_pct / 100)
 
-        # Рассчитываем размер позиции
-        # Используем 95% текущего капитала для позиции
+        # Calculate position value / size
         position_value = self.current_capital * 0.95
         position_size = position_value / actual_price
 
@@ -81,18 +80,18 @@ class BacktestEngine:
             'stop_loss': position['stop_loss'],
             'bars_held': 0,
             'kline_index': position.get('kline_index', 0),
-            'position_size': position_size,  # Количество единиц актива
-            'position_value': position_value  # Стоимость позиции в долларах
+            'position_size': position_size,
+            'position_value': position_value
         }
 
     def close_trade(self, time: str, price: float, reason: str) -> Optional[Trade]:
         """
-        Закрывает текущую позицию
+        Close position
 
         Args:
-            time: Время закрытия
-            price: Цена закрытия
-            reason: Причина закрытия
+            time: position info
+            price: entry_price
+            reason: reason to close
         """
         if self.open_position is None:
             return None
@@ -103,22 +102,22 @@ class BacktestEngine:
         position_size = position.get('position_size', 0)
         position_value = position.get('position_value', 0)
 
-        # Применяем проскальзывание
+        # Applying slippage
         if signal == 'long':
             actual_exit_price = price * (1 - self.slippage_pct / 100)
         else:  # short
             actual_exit_price = price * (1 + self.slippage_pct / 100)
 
-        # Рассчитываем PnL с учетом размера позиции
+        # PnL calculating
         if signal == 'long':
             price_diff = actual_exit_price - enter_price
         else:  # short
             price_diff = enter_price - actual_exit_price
 
-        # PnL = изменение цены * количество единиц
+        # PnL
         gross_pnl = price_diff * position_size
 
-        # Комиссия = стоимость позиции * процент комиссии
+        # Commission
         commission = position_value * (self.commission_pct / 100)
         net_pnl = gross_pnl - commission
 
@@ -145,7 +144,7 @@ class BacktestEngine:
         self.equity_curve.append(self.current_capital)
         self.open_position = None
 
-        # Уведомляем стратегию о закрытии позиции
+        # Position close notifying
         if self.strategy and hasattr(self.strategy, 'on_position_closed'):
             self.strategy.on_position_closed()
 
@@ -153,11 +152,11 @@ class BacktestEngine:
 
     def check_exit_conditions(self, time: str, price: float) -> Optional[Trade]:
         """
-        Проверяет условия выхода из позиции
+        Checks position exit conditions
 
         Args:
-            time: Текущее время
-            price: Текущая цена
+            time: real_time
+            price: real_price
         """
         if self.open_position is None:
             return None
@@ -165,13 +164,13 @@ class BacktestEngine:
         position = self.open_position
         self.open_position['bars_held'] += 1
 
-        # Проверяем тейк-профит
+        # Checking the take-profit
         if position['signal'] == 'long' and price >= position['take_profit']:
             return self.close_trade(time, position['take_profit'], 'take_profit')
         elif position['signal'] == 'short' and price <= position['take_profit']:
             return self.close_trade(time, position['take_profit'], 'take_profit')
 
-        # Проверяем стоп-лосс
+        # Checking the stop-loss
         if position['signal'] == 'long' and price <= position['stop_loss']:
             return self.close_trade(time, position['stop_loss'], 'stop_loss')
         elif position['signal'] == 'short' and price >= position['stop_loss']:
@@ -181,17 +180,16 @@ class BacktestEngine:
 
     def calculate_metrics(self, side: Optional[str] = None) -> Dict:
         """
-        Рассчитывает метрики торговли
+        Calculate metrics
 
         Args:
-            side: 'long', 'short' или None для всех сделок
+            side: 'long', 'short' or None
 
         Returns:
-            Словарь с метриками
+            Metrics dict
         """
         if side:
             trades = [t for t in self.trades if t.signal == side]
-            # Для групп используем общую equity curve для просадки
             equity_curve = self.equity_curve
         else:
             trades = self.trades
@@ -221,10 +219,10 @@ class BacktestEngine:
         gross_loss = abs(sum(t.pnl for t in losing_trades)) if losing_trades else 0
         profit_factor = gross_profit / gross_loss if gross_loss > 0 else float('inf')
 
-        # Returns для каждой сделки (используем pnl_pct)
+        # Returns
         returns = [t.pnl_pct / 100 for t in trades]
 
-        # Max Drawdown для ВСЕЙ стратегии (одинаковый для всех групп)
+        # Max Drawdown
         if equity_curve:
             peak = equity_curve[0]
             max_dd = 0
@@ -250,16 +248,16 @@ class BacktestEngine:
             std_return = np.std(returns, ddof=1)
 
             if std_return > 0:
-                # Период торговли в годах
+                # Trading period in years
                 if self.data is not None and len(self.data) > 0:
                     total_minutes = len(self.data)
                     total_days = total_minutes / (24 * 60)
-                    total_years = total_days / 365
+                    total_years = total_days / 211 # total data days
 
-                    # Количество сделок в году (для этой группы)
+                    # Number of transactions per year (for group)
                     trades_per_year = total_trades / total_years if total_years > 0 else total_trades
 
-                    # Годовой Sharpe Ratio
+                    # Annual Sharpe Ratio
                     sharpe_ratio = (avg_return / std_return) * np.sqrt(trades_per_year)
                 else:
                     sharpe_ratio = (avg_return / std_return) * np.sqrt(252)
@@ -269,11 +267,7 @@ class BacktestEngine:
             sharpe_ratio = 0
 
         # ============ CALMAR RATIO ============
-        # Для групп: Calmar = Годовая доходность группы / Общая максимальная просадка
-        # Для общей статистики: Calmar = Среднее от Calmar long и short
-
         if side is None:
-            # Для общей статистики - среднее значение от long и short
             long_metrics = self.calculate_metrics('long')
             short_metrics = self.calculate_metrics('short')
 
@@ -285,24 +279,23 @@ class BacktestEngine:
 
             calmar_ratio = np.mean(calmar_values) if calmar_values else 0
         else:
-            # Для отдельной группы
             if max_dd_pct < 0:
-                # Доходность для этой группы сделок
+                # Return for this group of trades
                 total_return_pct = (total_profit / self.initial_capital) * 100
 
-                # Период торговли
+                # Trade period
                 if self.data is not None and len(self.data) > 0:
                     total_minutes = len(self.data)
                     total_days = total_minutes / (24 * 60)
-                    total_years = total_days / 365
+                    total_years = total_days / 211 # total data days
                 else:
-                    total_years = 1 / 3  # Предполагаем 4 месяца
+                    total_years = 1 / 3
 
                 if total_years > 0:
-                    # Годовая доходность
+                    # Annual return
                     annual_return_pct = total_return_pct / total_years
 
-                    # Calmar Ratio = Годовая доходность / |Максимальная просадка|
+                    # Calmar Ratio
                     calmar_ratio = annual_return_pct / abs(max_dd_pct) if max_dd_pct != 0 else 0
                 else:
                     calmar_ratio = 0
@@ -333,57 +326,57 @@ class BacktestEngine:
         }
 
     def generate_report(self) -> str:
-        """Генерирует отчет о торговле"""
+        """Full report"""
         report = []
 
-        # Лонги
-        report.append("📈 Анализ лонг-сделок:")
+        # Long
+        report.append("📈 Long trades analyse:")
         report.append("")
         long_metrics = self.calculate_metrics('long')
         if long_metrics['total_trades'] > 0:
-            report.append("📊 Результаты анализа сделок:")
-            report.append(f"Всего сделок: {long_metrics['total_trades']}")
+            report.append("📊 Trade results:")
+            report.append(f"All trades: {long_metrics['total_trades']}")
             report.append(f"Win Rate: {long_metrics['win_rate']:.2f}%")
             report.append(f"Profit Factor: {long_metrics['profit_factor']:.2f}")
             report.append(f"Sharpe Ratio: {long_metrics['sharpe_ratio']:.2f}")
             report.append(f"Calmar Ratio: {long_metrics['calmar_ratio']:.2f}")
             report.append(f"Omega Ratio: {long_metrics['omega_ratio']:.2f}")
-            report.append(f"📈 Общий профит: {long_metrics['total_profit']:.2f}")
+            report.append(f"📈 Total long return: {long_metrics['total_profit']:.2f}")
         else:
-            report.append("Нет лонг-сделок")
+            report.append("No Long trades")
 
         report.append("")
         report.append("")
 
-        # Шорты
-        report.append("📉 Анализ шорт-сделок:")
+        # Short
+        report.append("📉 Short trades analyse:")
         report.append("")
         short_metrics = self.calculate_metrics('short')
         if short_metrics['total_trades'] > 0:
-            report.append("📊 Результаты анализа сделок:")
-            report.append(f"Всего сделок: {short_metrics['total_trades']}")
+            report.append("📊 Trade results:")
+            report.append(f"All trades: {short_metrics['total_trades']}")
             report.append(f"Win Rate: {short_metrics['win_rate']:.2f}%")
             report.append(f"Profit Factor: {short_metrics['profit_factor']:.2f}")
             report.append(f"Sharpe Ratio: {short_metrics['sharpe_ratio']:.2f}")
             report.append(f"Calmar Ratio: {short_metrics['calmar_ratio']:.2f}")
             report.append(f"Omega Ratio: {short_metrics['omega_ratio']:.2f}")
-            report.append(f"📈 Общий профит: {short_metrics['total_profit']:.2f}")
+            report.append(f"📈 Total short return: {short_metrics['total_profit']:.2f}")
         else:
-            report.append("Нет шорт-сделок")
+            report.append("No short trades")
 
-        # Общая информация
+        # Total information
         total_trades = len(self.trades)
         if total_trades > 0:
             long_count = sum(1 for t in self.trades if t.signal == 'long')
             short_count = sum(1 for t in self.trades if t.signal == 'short')
 
-            # Общие метрики
+            # Total metrics
             all_metrics = self.calculate_metrics()
 
             report.append("")
             report.append("")
-            report.append("📊 Общая статистика:")
-            report.append(f"Всего сделок: {total_trades} ({long_count} лонгов + {short_count} шортов)")
+            report.append("📊 Total statistic:")
+            report.append(f"Всего сделок: {total_trades} ({long_count} longs + {short_count} shorts)")
             report.append(f"Sharpe Ratio: {all_metrics['sharpe_ratio']:.2f}")
             report.append(f"Calmar Ratio: {all_metrics['calmar_ratio']:.2f}")
             report.append(f"Omega Ratio: {all_metrics['omega_ratio']:.2f}")
@@ -393,61 +386,57 @@ class BacktestEngine:
 
     def visualize_trades(self, data: pd.DataFrame):
         """
-        Визуализирует сделки на графике цены
+        Trades visualization
 
         Args:
-            data: DataFrame с данными
+            data: DataFrame with data
         """
         if not self.trades:
-            print("Нет сделок для визуализации")
+            print("No deals")
             return
 
-        # Создаем фигуру с двумя подграфиками
+        # Create graphic with two subplots
         fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(20, 12), gridspec_kw={'height_ratios': [3, 1]})
 
-        # График цены
+        # Price visualization
         ax1.plot(data['timestamp'], data['close'], linewidth=1, color='black', alpha=0.7, label='Price')
 
-        # Отображаем все сделки
+        # All trades visualization
         for trade in self.trades:
             enter_time = pd.to_datetime(trade.enter_time)
             exit_time = pd.to_datetime(trade.exit_time)
 
             if trade.signal == 'long':
-                # Лонг - зеленый треугольник вверх
+                # Long - green triangle above
                 ax1.scatter(enter_time, trade.enter_price, marker='^', color='green', s=100, zorder=5, alpha=0.8)
-                # Линия до выхода
                 ax1.plot([enter_time, exit_time], [trade.enter_price, trade.exit_price],
                          linestyle='--', linewidth=1, color='green', alpha=0.5)
-                # Точка выхода
+                # Exit point
                 if trade.pnl > 0:
                     ax1.scatter(exit_time, trade.exit_price, marker='o', color='lime', s=80, zorder=5, alpha=0.8)
                 else:
                     ax1.scatter(exit_time, trade.exit_price, marker='x', color='red', s=80, zorder=5, alpha=0.8)
-            else:  # short
-                # Шорт - красный треугольник вниз
+            else:
+                # Short - red triangle down
                 ax1.scatter(enter_time, trade.enter_price, marker='v', color='red', s=100, zorder=5, alpha=0.8)
-                # Линия до выхода
                 ax1.plot([enter_time, exit_time], [trade.enter_price, trade.exit_price],
                          linestyle='--', linewidth=1, color='red', alpha=0.5)
-                # Точка выхода
+                # Exit point
                 if trade.pnl > 0:
                     ax1.scatter(exit_time, trade.exit_price, marker='o', color='lime', s=80, zorder=5, alpha=0.8)
                 else:
                     ax1.scatter(exit_time, trade.exit_price, marker='x', color='darkred', s=80, zorder=5, alpha=0.8)
 
-        # Настройка графика цены
         ax1.set_title('Trading Visualization', fontsize=16, fontweight='bold')
         ax1.set_ylabel('Price', fontsize=12)
         ax1.grid(True, alpha=0.3)
         ax1.legend(loc='upper left')
 
-        # Форматируем ось времени
         ax1.xaxis.set_major_formatter(mdates.DateFormatter('%Y-%m-%d'))
         ax1.xaxis.set_major_locator(mdates.DayLocator(interval=7))
         plt.setp(ax1.xaxis.get_majorticklabels(), rotation=45, ha='right')
 
-        # График equity curve
+        # Graphic equity curve
         if len(self.equity_curve) > 1:
             ax2.plot(range(len(self.equity_curve)), self.equity_curve, linewidth=2, color='blue', label='Equity Curve')
             ax2.axhline(y=self.initial_capital, color='red', linestyle='--', linewidth=1,
@@ -461,48 +450,76 @@ class BacktestEngine:
         plt.tight_layout()
         plt.show()
 
-        # Выводим статистику
-        print(f"\n📊 Визуализация:")
-        print(f"Показано сделок: {len(self.trades)}")
-        print(f"Легенда:")
-        print(f"  ▲ Зеленый - вход в лонг")
-        print(f"  ▼ Красный - вход в шорт")
-        print(f"  ● Зеленый - прибыльный выход")
-        print(f"  ✗ Красный - убыточный выход")
-
-    def run_backtest(self, data: pd.DataFrame, strategy) -> None:
+    def run_backtest(self, data: pd.DataFrame, strategy, show_progress: bool = True) -> None:
         """
-        Запускает бэктест
+        Run backtest
 
         Args:
-            data: DataFrame с колонками ['timestamp', 'open', 'high', 'low', 'close', 'volume']
-            strategy: Объект стратегии
+            data: DataFrame with columns ['timestamp', 'open', 'high', 'low', 'close', 'volume']
+            strategy: strategy object
+            show_progress: show progress bar
         """
         self.data = data
         self.set_strategy(strategy)
 
-        # Проходим по всем свечам
-        for i in range(len(data)):
-            current_time = data.iloc[i]['timestamp']
-            current_price = data.iloc[i]['close']
+        # Convert to numpy arrays for faster access
+        timestamps = data['timestamp'].values
+        closes = data['close'].values
+        total_bars = len(data)
 
-            # Проверяем условия выхода
-            self.check_exit_conditions(current_time, current_price)
+        # Initialize progress bar
+        if show_progress:
+            from tqdm import tqdm
+            pbar = tqdm(total=total_bars,
+                        desc="🔄 Backtest",
+                        unit="klines",
+                        bar_format='{desc}: {percentage:3.0f}%|{bar}| {n_fmt}/{total_fmt} [{elapsed}<{remaining}, {rate_fmt}]',
+                        mininterval=0.1)
 
-            # Генерируем сигнал от стратегии
-            position = strategy.signal_generator(current_price, i)
+            # Statistics for display
+            trades_count = 0
+            current_position = None
 
-            # Если есть сигнал и нет открытой позиции
+        # Iterate through all candles
+        for i in range(total_bars):
+            current_time = timestamps[i]
+            current_price = closes[i]
+
+            # Check exit conditions
+            closed_trade = self.check_exit_conditions(current_time, current_price)
+            if closed_trade and show_progress:
+                trades_count += 1
+                current_position = None
+
+            # Generate signal from strategy
+            position = strategy.signal_generator(current_price, i, self.current_capital)
+
+            # If signal exists and no open position
             if position is not None and self.open_position is None:
                 self.open_trade(position, current_time, current_price)
+                if show_progress:
+                    current_position = position['signal']
 
-        # Закрываем позицию в конце, если она осталась открытой
+            # Update progress bar
+            if show_progress and (i % 100 == 0 or i == total_bars - 1):
+                pbar.set_postfix({
+                    'Trades': trades_count,
+                    'Position': current_position if current_position else 'None',
+                    'Capital': f'${self.current_capital:,.0f}'
+                })
+                pbar.update(100 if i != total_bars - 1 else total_bars % 100 or 100)
+
+        # Close progress bar
+        if show_progress:
+            pbar.close()
+
+        # Close position at the end if still open
         if self.open_position is not None:
-            last_time = data.iloc[-1]['timestamp']
-            last_price = data.iloc[-1]['close']
+            last_time = timestamps[-1]
+            last_price = closes[-1]
             self.close_trade(last_time, last_price, 'close_signal')
 
-        # Выводим отладку
+        # Debug information
         if self.trades:
             winning_trades = [t for t in self.trades if t.pnl > 0]
             losing_trades = [t for t in self.trades if t.pnl <= 0]
@@ -511,25 +528,25 @@ class BacktestEngine:
             winning_pnl = sum(t.pnl for t in winning_trades)
             losing_pnl = abs(sum(t.pnl for t in losing_trades))
 
-            print(f"\n🔍 ОТЛАДКА ТОРГОВЛИ:")
-            print(f"Всего сделок: {len(self.trades)}")
-            print(f"Прибыльных: {len(winning_trades)} ({(len(winning_trades) / len(self.trades)) * 100:.2f}%)")
-            print(f"Убыточных: {len(losing_trades)} ({(len(losing_trades) / len(self.trades)) * 100:.2f}%)")
-            print(f"Общая прибыль от прибыльных: ${winning_pnl:.2f}")
-            print(f"Общий убыток от убыточных: ${losing_pnl:.2f}")
-            print(f"Чистая прибыль: ${total_pnl:.2f}")
-            print(f"Средняя прибыль на сделку: ${(winning_pnl / len(winning_trades)) if winning_trades else 0:.2f}")
-            print(f"Средний убыток на сделку: ${(losing_pnl / len(losing_trades)) if losing_trades else 0:.2f}")
+            print(f"\n🔍 TRADES DEBUG:")
+            print(f"All trades: {len(self.trades)}")
+            print(f"Win: {len(winning_trades)} ({(len(winning_trades) / len(self.trades)) * 100:.2f}%)")
+            print(f"Loss: {len(losing_trades)} ({(len(losing_trades) / len(self.trades)) * 100:.2f}%)")
+            print(f"Total profit from win trades: ${winning_pnl:.2f}")
+            print(f"Total loss from loss trades: ${losing_pnl:.2f}")
+            print(f"Total PnL: ${total_pnl:.2f}")
+            print(f"Average profit per trade: ${(winning_pnl / len(winning_trades)) if winning_trades else 0:.2f}")
+            print(f"Average loss per trade: ${(losing_pnl / len(losing_trades)) if losing_trades else 0:.2f}")
             print(
-                f"Соотношение прибыль/убыток: {(winning_pnl / len(winning_trades)) / (losing_pnl / len(losing_trades)) if winning_trades and losing_trades else 0:.2f}")
+                f"Profit/loss ratio: {(winning_pnl / len(winning_trades)) / (losing_pnl / len(losing_trades)) if winning_trades and losing_trades else 0:.2f}")
 
-            # Проверим первые несколько сделок
-            print(f"\n📋 ПЕРВЫЕ 5 СДЕЛОК:")
+            # Check first five trades
+            print(f"\n📋 FIRST 5 TRADES:")
             for trade in self.trades[:5]:
                 print(
-                    f"  {trade.signal}: вход ${trade.enter_price:.2f}, выход ${trade.exit_price:.2f}, PnL: ${trade.pnl:.2f} ({trade.pnl_pct:.2f}%), причина: {trade.exit_reason}")
+                    f"  {trade.signal}: entry ${trade.enter_price:.2f}, exit ${trade.exit_price:.2f}, PnL: ${trade.pnl:.2f} ({trade.pnl_pct:.2f}%), reason: {trade.exit_reason}")
 
-            print(f"\n📋 ПОСЛЕДНИЕ 5 СДЕЛОК:")
+            print(f"\n📋 LAST 5 TRADES:")
             for trade in self.trades[-5:]:
                 print(
-                    f"  {trade.signal}: вход ${trade.enter_price:.2f}, выход ${trade.exit_price:.2f}, PnL: ${trade.pnl:.2f} ({trade.pnl_pct:.2f}%), причина: {trade.exit_reason}")
+                    f"  {trade.signal}: entry ${trade.enter_price:.2f}, exit ${trade.exit_price:.2f}, PnL: ${trade.pnl:.2f} ({trade.pnl_pct:.2f}%), reason: {trade.exit_reason}")
