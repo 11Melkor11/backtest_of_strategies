@@ -68,8 +68,11 @@ class BacktestEngine:
         else:  # short
             actual_price = price * (1 - self.slippage_pct / 100)
 
-        # Calculate position value / size
-        position_value = self.current_capital * 0.95
+        if 'position_value' in position and position['position_value'] is not None:
+            position_value = position['position_value']
+        else:
+            position_value = self.current_capital * 0.95
+
         position_size = position_value / actual_price
 
         self.open_position = {
@@ -146,7 +149,7 @@ class BacktestEngine:
 
         # Position close notifying
         if self.strategy and hasattr(self.strategy, 'on_position_closed'):
-            self.strategy.on_position_closed()
+            self.strategy.on_position_closed(pnl=net_pnl)
 
         return trade
 
@@ -376,7 +379,7 @@ class BacktestEngine:
             report.append("")
             report.append("")
             report.append("📊 Total statistic:")
-            report.append(f"Всего сделок: {total_trades} ({long_count} longs + {short_count} shorts)")
+            report.append(f"Total trades: {total_trades} ({long_count} longs + {short_count} shorts)")
             report.append(f"Sharpe Ratio: {all_metrics['sharpe_ratio']:.2f}")
             report.append(f"Calmar Ratio: {all_metrics['calmar_ratio']:.2f}")
             report.append(f"Omega Ratio: {all_metrics['omega_ratio']:.2f}")
@@ -462,10 +465,26 @@ class BacktestEngine:
         self.data = data
         self.set_strategy(strategy)
 
+        # ✅ Precompute indicators (vectorized) if strategy supports it
+        if hasattr(strategy, 'precompute'):
+            strategy.precompute(data)
+
         # Convert to numpy arrays for faster access
         timestamps = data['timestamp'].values
+        opens = data['open'].values
+        highs = data['high'].values
+        lows = data['low'].values
         closes = data['close'].values
+        volumes = data['volume'].values
         total_bars = len(data)
+
+        # Detect strategy capabilities (which args signal_generator accepts)
+        import inspect
+        sig_params = inspect.signature(strategy.signal_generator).parameters
+        supports_high_low = 'high' in sig_params and 'low' in sig_params
+        supports_capital = 'current_capital' in sig_params
+        supports_open = 'open_price' in sig_params
+        supports_volume = 'volume' in sig_params
 
         # Initialize progress bar
         if show_progress:
@@ -476,7 +495,6 @@ class BacktestEngine:
                         bar_format='{desc}: {percentage:3.0f}%|{bar}| {n_fmt}/{total_fmt} [{elapsed}<{remaining}, {rate_fmt}]',
                         mininterval=0.1)
 
-            # Statistics for display
             trades_count = 0
             current_position = None
 
@@ -484,6 +502,10 @@ class BacktestEngine:
         for i in range(total_bars):
             current_time = timestamps[i]
             current_price = closes[i]
+            current_high = highs[i]
+            current_low = lows[i]
+            current_open = opens[i]
+            current_volume = volumes[i]
 
             # Check exit conditions
             closed_trade = self.check_exit_conditions(current_time, current_price)
@@ -491,8 +513,23 @@ class BacktestEngine:
                 trades_count += 1
                 current_position = None
 
+            # Build kwargs based on what strategy supports
+            signal_kwargs = {
+                'price': current_price,
+                'kline_index': i
+            }
+            if supports_capital:
+                signal_kwargs['current_capital'] = self.current_capital
+            if supports_high_low:
+                signal_kwargs['high'] = current_high
+                signal_kwargs['low'] = current_low
+            if supports_open:
+                signal_kwargs['open_price'] = current_open
+            if supports_volume:
+                signal_kwargs['volume'] = current_volume
+
             # Generate signal from strategy
-            position = strategy.signal_generator(current_price, i, self.current_capital)
+            position = strategy.signal_generator(**signal_kwargs)
 
             # If signal exists and no open position
             if position is not None and self.open_position is None:
@@ -540,7 +577,6 @@ class BacktestEngine:
             print(
                 f"Profit/loss ratio: {(winning_pnl / len(winning_trades)) / (losing_pnl / len(losing_trades)) if winning_trades and losing_trades else 0:.2f}")
 
-            # Check first five trades
             print(f"\n📋 FIRST 5 TRADES:")
             for trade in self.trades[:5]:
                 print(

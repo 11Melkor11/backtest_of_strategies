@@ -5,7 +5,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from backtest import BacktestEngine
-from strategies.ebsw_strategy import EBSWStrategy
+from strategies.cfo_strategy import CFOStrategy
 
 def load_data(file_path: str) -> pd.DataFrame:
     """Load data from csv file"""
@@ -40,12 +40,7 @@ def main():
     print(f"Klines loaded {len(data)} ")
     print(f"Period: {data['timestamp'].iloc[0]} - {data['timestamp'].iloc[-1]}")
 
-    # Strategy creation
-    strategy = EBSWStrategy()
-
-    print(f"\n{'=' * 60}")
-    print(f"Strategy: Even Better Sinewave (EBSW)")
-    print(f"{'=' * 60}\n")
+    strategy = CFOStrategy()
 
     # Backtest creation
     backtester = BacktestEngine(
