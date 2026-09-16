@@ -257,28 +257,28 @@ class CGStrategy:
 
 # 🔍 TRADES DEBUG:
 # All trades: 2154
-# Win: 870 (40.39%)
-# Loss: 1284 (59.61%)
-# Total profit from win trades: $37350.80
-# Total loss from loss trades: $35574.01
-# Total PnL: $1776.79
-# Average profit per trade: $42.93
-# Average loss per trade: $27.71
-# Profit/loss ratio: 1.55
+# Win: 869 (40.34%)
+# Loss: 1285 (59.66%)
+# Total profit from win trades: $26814.87
+# Total loss from loss trades: $29953.44
+# Total PnL: $-3138.57
+# Average profit per trade: $30.86
+# Average loss per trade: $23.31
+# Profit/loss ratio: 1.32
 #
 # 📋 FIRST 5 TRADES:
-#   long: entry $87801.89, exit $88328.52, PnL: $29.98 (0.60%), reason: take_profit
-#   long: entry $88200.19, exit $88729.21, PnL: $45.10 (0.60%), reason: take_profit
-#   short: entry $88748.71, exit $89103.89, PnL: $-38.32 (-0.40%), reason: stop_loss
-#   long: entry $89050.09, exit $89584.21, PnL: $30.09 (0.60%), reason: take_profit
-#   long: entry $89614.29, exit $89255.65, PnL: $-30.23 (-0.40%), reason: stop_loss
+#   long: entry $87810.58, exit $88319.78, PnL: $27.99 (0.56%), reason: take_profit
+#   long: entry $88208.92, exit $88720.43, PnL: $42.11 (0.56%), reason: take_profit
+#   short: entry $88739.93, exit $89112.71, PnL: $-42.10 (-0.44%), reason: stop_loss
+#   long: entry $89058.90, exit $89575.34, PnL: $28.07 (0.56%), reason: take_profit
+#   long: entry $89623.16, exit $89246.81, PnL: $-33.18 (-0.44%), reason: stop_loss
 #
 # 📋 LAST 5 TRADES:
-#   long: entry $63722.46, exit $63467.45, PnL: $-23.76 (-0.40%), reason: stop_loss
-#   short: entry $62634.54, exit $62885.20, PnL: $-23.72 (-0.40%), reason: stop_loss
-#   short: entry $62841.44, exit $63092.93, PnL: $-23.67 (-0.40%), reason: stop_loss
-#   long: entry $63134.56, exit $62881.90, PnL: $-23.62 (-0.40%), reason: stop_loss
-#   short: entry $62880.04, exit $62857.86, PnL: $2.06 (0.04%), reason: close_signal
+#   long: entry $63728.77, exit $63461.16, PnL: $-15.23 (-0.44%), reason: stop_loss
+#   short: entry $62628.34, exit $62891.43, PnL: $-15.20 (-0.44%), reason: stop_loss
+#   short: entry $62835.22, exit $63099.18, PnL: $-15.17 (-0.44%), reason: stop_loss
+#   long: entry $63140.81, exit $62875.67, PnL: $-15.13 (-0.44%), reason: stop_loss
+#   short: entry $62873.81, exit $62864.09, PnL: $-0.16 (-0.00%), reason: close_signal
 #
 # ============================================================
 # 📊 Backtest result
@@ -288,33 +288,33 @@ class CGStrategy:
 # 📊 Trade results:
 # All trades: 1069
 # Win Rate: 39.01%
-# Profit Factor: 0.96
-# Sharpe Ratio: -0.01
-# Calmar Ratio: -0.81
-# Omega Ratio: 1.00
-# 📈 Total long return: -673.79
+# Profit Factor: 0.82
+# Sharpe Ratio: -2.50
+# Calmar Ratio: -0.85
+# Omega Ratio: 0.86
+# 📈 Total long return: -2759.99
 #
 #
 # 📉 Short trades analyse:
 #
 # 📊 Trade results:
 # All trades: 1085
-# Win Rate: 41.75%
-# Profit Factor: 1.14
-# Sharpe Ratio: 1.53
-# Calmar Ratio: 2.96
-# Omega Ratio: 1.10
-# 📈 Total short return: 2450.59
+# Win Rate: 41.66%
+# Profit Factor: 0.97
+# Sharpe Ratio: -0.96
+# Calmar Ratio: -0.12
+# Omega Ratio: 0.94
+# 📈 Total short return: -378.58
 #
 #
 # 📊 Total statistic:
 # Total trades: 2154 (1069 longs + 1085 shorts)
-# Sharpe Ratio: 1.08
-# Calmar Ratio: 1.07
-# Omega Ratio: 1.05
-# Max Drawdown: -835.25 (-8.25%)
+# Sharpe Ratio: -2.44
+# Calmar Ratio: -0.48
+# Omega Ratio: 0.90
+# Max Drawdown: -3246.30 (-32.24%)
 #
 # 📈 Additional statistic:
 # Start capital: $10,000.00
-# End capital: $11,776.79
-# Total return: 17.77%
+# End capital: $6,861.43
+# Total return: -31.39%

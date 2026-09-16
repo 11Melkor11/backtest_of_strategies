@@ -218,26 +218,26 @@ class KDJStrategy:
 # All trades: 2838
 # Win: 1133 (39.92%)
 # Loss: 1705 (60.08%)
-# Total profit from win trades: $51945.18
-# Total loss from loss trades: $50488.01
-# Total PnL: $1457.16
-# Average profit per trade: $45.85
-# Average loss per trade: $29.61
-# Profit/loss ratio: 1.55
+# Total profit from win trades: $35179.22
+# Total loss from loss trades: $39540.18
+# Total PnL: $-4360.96
+# Average profit per trade: $31.05
+# Average loss per trade: $23.19
+# Profit/loss ratio: 1.34
 #
 # 📋 FIRST 5 TRADES:
-#   short: entry $87624.51, exit $87975.19, PnL: $-20.02 (-0.40%), reason: stop_loss
-#   long: entry $87928.79, exit $88456.18, PnL: $29.92 (0.60%), reason: take_profit
-#   short: entry $88460.51, exit $88814.53, PnL: $-30.06 (-0.40%), reason: stop_loss
-#   short: entry $88817.21, exit $89172.66, PnL: $-19.98 (-0.40%), reason: stop_loss
-#   long: entry $89117.69, exit $89652.22, PnL: $29.86 (0.60%), reason: take_profit
+#   short: entry $87615.84, exit $87983.90, PnL: $-22.00 (-0.44%), reason: stop_loss
+#   long: entry $87937.49, exit $88447.42, PnL: $27.93 (0.56%), reason: take_profit
+#   short: entry $88451.75, exit $88823.32, PnL: $-33.03 (-0.44%), reason: stop_loss
+#   short: entry $88808.42, exit $89181.49, PnL: $-21.94 (-0.44%), reason: stop_loss
+#   long: entry $89126.51, exit $89643.34, PnL: $27.86 (0.56%), reason: take_profit
 #
 # 📋 LAST 5 TRADES:
-#   short: entry $64277.84, exit $63892.29, PnL: $50.93 (0.60%), reason: take_profit
-#   short: entry $63923.24, exit $63539.82, PnL: $64.80 (0.60%), reason: take_profit
-#   long: entry $62875.16, exit $62623.54, PnL: $-43.52 (-0.40%), reason: stop_loss
-#   long: entry $62622.36, exit $63016.39, PnL: $35.85 (0.63%), reason: take_profit
-#   short: entry $63032.74, exit $62857.86, PnL: $23.77 (0.28%), reason: close_signal
+#   short: entry $64271.47, exit $63898.62, PnL: $23.45 (0.56%), reason: take_profit
+#   short: entry $63916.91, exit $63546.11, PnL: $29.83 (0.56%), reason: take_profit
+#   long: entry $62881.39, exit $62617.34, PnL: $-23.55 (-0.44%), reason: stop_loss
+#   long: entry $62628.56, exit $63010.15, PnL: $16.54 (0.59%), reason: take_profit
+#   short: entry $63026.50, exit $62864.09, PnL: $10.03 (0.24%), reason: close_signal
 #
 # ============================================================
 # 📊 Backtest result
@@ -247,11 +247,11 @@ class KDJStrategy:
 # 📊 Trade results:
 # All trades: 1410
 # Win Rate: 39.01%
-# Profit Factor: 1.00
-# Sharpe Ratio: 0.27
-# Calmar Ratio: 0.07
-# Omega Ratio: 1.02
-# 📈 Total long return: 111.27
+# Profit Factor: 0.87
+# Sharpe Ratio: -2.51
+# Calmar Ratio: -0.56
+# Omega Ratio: 0.87
+# 📈 Total long return: -2580.14
 #
 #
 # 📉 Short trades analyse:
@@ -259,21 +259,21 @@ class KDJStrategy:
 # 📊 Trade results:
 # All trades: 1428
 # Win Rate: 40.83%
-# Profit Factor: 1.05
-# Sharpe Ratio: 1.43
-# Calmar Ratio: 0.85
-# Omega Ratio: 1.08
-# 📈 Total short return: 1345.89
+# Profit Factor: 0.91
+# Sharpe Ratio: -1.30
+# Calmar Ratio: -0.39
+# Omega Ratio: 0.93
+# 📈 Total short return: -1780.83
 #
 #
 # 📊 Total statistic:
 # Total trades: 2838 (1410 longs + 1428 shorts)
-# Sharpe Ratio: 1.22
-# Calmar Ratio: 0.46
-# Omega Ratio: 1.05
-# Max Drawdown: -1938.65 (-15.78%)
+# Sharpe Ratio: -2.69
+# Calmar Ratio: -0.48
+# Omega Ratio: 0.90
+# Max Drawdown: -4637.69 (-45.54%)
 #
 # 📈 Additional statistic:
 # Start capital: $10,000.00
-# End capital: $11,457.16
-# Total return: 14.57%
+# End capital: $5,639.04
+# Total return: -43.61%

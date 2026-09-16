@@ -239,26 +239,26 @@ class BIASStrategy:
 # All trades: 136
 # Win: 54 (39.71%)
 # Loss: 82 (60.29%)
-# Total profit from win trades: $11193.23
-# Total loss from loss trades: $8567.73
-# Total PnL: $2625.50
-# Average profit per trade: $207.28
-# Average loss per trade: $104.48
-# Profit/loss ratio: 1.98
+# Total profit from win trades: $3801.44
+# Total loss from loss trades: $2876.38
+# Total PnL: $925.06
+# Average profit per trade: $70.40
+# Average loss per trade: $35.08
+# Profit/loss ratio: 2.01
 #
 # 📋 FIRST 5 TRADES:
-#   short: entry $93587.91, exit $91716.33, PnL: $189.96 (2.00%), reason: take_profit
-#   short: entry $91611.91, exit $92528.21, PnL: $-96.84 (-1.00%), reason: stop_loss
-#   short: entry $95853.60, exit $96812.34, PnL: $-95.92 (-1.00%), reason: stop_loss
-#   long: entry $92724.59, exit $91797.17, PnL: $-95.01 (-1.00%), reason: stop_loss
-#   long: entry $88149.89, exit $89912.71, PnL: $188.10 (2.00%), reason: take_profit
+#   short: entry $93578.64, exit $91725.41, PnL: $49.01 (1.96%), reason: take_profit
+#   short: entry $91602.84, exit $92537.37, PnL: $-39.20 (-1.04%), reason: stop_loss
+#   short: entry $95844.11, exit $96821.92, PnL: $-26.03 (-1.04%), reason: stop_loss
+#   long: entry $92733.77, exit $91788.08, PnL: $-25.95 (-1.04%), reason: stop_loss
+#   long: entry $88158.61, exit $89903.81, PnL: $48.78 (1.96%), reason: take_profit
 #
 # 📋 LAST 5 TRADES:
-#   long: entry $58940.36, exit $60119.05, PnL: $237.69 (2.00%), reason: take_profit
-#   short: entry $60147.04, exit $60748.63, PnL: $-121.18 (-1.00%), reason: stop_loss
-#   short: entry $60698.14, exit $59484.30, PnL: $239.90 (2.00%), reason: take_profit
-#   long: entry $62063.06, exit $61442.31, PnL: $-122.30 (-1.00%), reason: stop_loss
-#   short: entry $63243.44, exit $63876.00, PnL: $-121.14 (-1.00%), reason: stop_loss
+#   long: entry $58946.19, exit $60113.10, PnL: $101.42 (1.96%), reason: take_profit
+#   short: entry $60141.09, exit $60754.64, PnL: $-54.34 (-1.04%), reason: stop_loss
+#   short: entry $60692.13, exit $59490.19, PnL: $53.63 (1.96%), reason: take_profit
+#   long: entry $62069.21, exit $61436.23, PnL: $-42.88 (-1.04%), reason: stop_loss
+#   short: entry $63237.18, exit $63882.33, PnL: $-28.48 (-1.04%), reason: stop_loss
 #
 # ============================================================
 # 📊 Backtest result
@@ -268,11 +268,11 @@ class BIASStrategy:
 # 📊 Trade results:
 # All trades: 68
 # Win Rate: 42.65%
-# Profit Factor: 1.50
-# Sharpe Ratio: 1.54
-# Calmar Ratio: 2.66
-# Omega Ratio: 1.49
-# 📈 Total long return: 2004.87
+# Profit Factor: 1.55
+# Sharpe Ratio: 1.32
+# Calmar Ratio: 2.32
+# Omega Ratio: 1.40
+# 📈 Total long return: 743.25
 #
 #
 # 📉 Short trades analyse:
@@ -280,21 +280,21 @@ class BIASStrategy:
 # 📊 Trade results:
 # All trades: 68
 # Win Rate: 36.76%
-# Profit Factor: 1.14
-# Sharpe Ratio: 0.58
-# Calmar Ratio: 0.82
-# Omega Ratio: 1.16
-# 📈 Total short return: 620.63
+# Profit Factor: 1.12
+# Sharpe Ratio: 0.36
+# Calmar Ratio: 0.57
+# Omega Ratio: 1.10
+# 📈 Total short return: 181.81
 #
 #
 # 📊 Total statistic:
-# Всего сделок: 136 (68 longs + 68 shorts)
-# Sharpe Ratio: 1.51
-# Calmar Ratio: 1.74
-# Omega Ratio: 1.32
-# Max Drawdown: -942.40 (-7.51%)
+# Total trades: 136 (68 longs + 68 shorts)
+# Sharpe Ratio: 1.19
+# Calmar Ratio: 1.44
+# Omega Ratio: 1.24
+# Max Drawdown: -341.42 (-3.19%)
 #
 # 📈 Additional statistic:
 # Start capital: $10,000.00
-# End capital: $12,625.50
-# Total return: 26.26%
+# End capital: $10,925.06
+# Total return: 9.25%

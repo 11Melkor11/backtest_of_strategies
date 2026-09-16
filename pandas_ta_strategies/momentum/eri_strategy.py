@@ -210,26 +210,26 @@ class ERIStrategy:
 # All trades: 2449
 # Win: 995 (40.63%)
 # Loss: 1454 (59.37%)
-# Total profit from win trades: $47979.51
-# Total loss from loss trades: $44732.97
-# Total PnL: $3246.54
-# Average profit per trade: $48.22
-# Average loss per trade: $30.77
-# Profit/loss ratio: 1.57
+# Total profit from win trades: $33374.59
+# Total loss from loss trades: $36198.66
+# Total PnL: $-2824.07
+# Average profit per trade: $33.54
+# Average loss per trade: $24.90
+# Profit/loss ratio: 1.35
 #
 # 📋 FIRST 5 TRADES:
-#   short: entry $87700.21, exit $88051.19, PnL: $-20.02 (-0.40%), reason: stop_loss
-#   short: entry $87954.61, exit $88306.61, PnL: $-19.98 (-0.40%), reason: stop_loss
-#   short: entry $88322.51, exit $88675.98, PnL: $-19.94 (-0.40%), reason: stop_loss
-#   long: entry $88687.79, exit $89219.74, PnL: $29.80 (0.60%), reason: take_profit
-#   short: entry $89144.31, exit $89501.07, PnL: $-29.94 (-0.40%), reason: stop_loss
+#   short: entry $87691.53, exit $88059.91, PnL: $-22.00 (-0.44%), reason: stop_loss
+#   short: entry $87945.90, exit $88315.35, PnL: $-21.96 (-0.44%), reason: stop_loss
+#   short: entry $88313.77, exit $88684.76, PnL: $-21.91 (-0.44%), reason: stop_loss
+#   long: entry $88696.57, exit $89210.91, PnL: $27.81 (0.56%), reason: take_profit
+#   short: entry $89135.49, exit $89509.93, PnL: $-32.88 (-0.44%), reason: stop_loss
 #
 # 📋 LAST 5 TRADES:
-#   short: entry $64017.04, exit $63633.06, PnL: $39.61 (0.60%), reason: take_profit
-#   long: entry $63694.06, exit $63439.16, PnL: $-39.80 (-0.40%), reason: stop_loss
-#   long: entry $62622.16, exit $63006.01, PnL: $40.48 (0.61%), reason: take_profit
-#   short: entry $63003.74, exit $63255.88, PnL: $-39.80 (-0.40%), reason: stop_loss
-#   short: entry $63165.74, exit $62857.86, PnL: $32.19 (0.49%), reason: close_signal
+#   short: entry $64010.70, exit $63639.36, PnL: $20.07 (0.56%), reason: take_profit
+#   long: entry $63700.37, exit $63432.88, PnL: $-23.71 (-0.44%), reason: stop_loss
+#   long: entry $62628.36, exit $62999.77, PnL: $20.52 (0.57%), reason: take_profit
+#   short: entry $62997.50, exit $63262.15, PnL: $-23.71 (-0.44%), reason: stop_loss
+#   short: entry $63159.48, exit $62864.09, PnL: $16.03 (0.45%), reason: close_signal
 #
 # ============================================================
 # 📊 Backtest result
@@ -239,11 +239,11 @@ class ERIStrategy:
 # 📊 Trade results:
 # All trades: 1245
 # Win Rate: 39.12%
-# Profit Factor: 1.03
-# Sharpe Ratio: 0.70
-# Calmar Ratio: 0.60
-# Omega Ratio: 1.04
-# 📈 Total long return: 603.69
+# Profit Factor: 0.88
+# Sharpe Ratio: -1.81
+# Calmar Ratio: -0.72
+# Omega Ratio: 0.90
+# 📈 Total long return: -2157.57
 #
 #
 # 📉 Short trades analyse:
@@ -251,21 +251,21 @@ class ERIStrategy:
 # 📊 Trade results:
 # All trades: 1204
 # Win Rate: 42.19%
-# Profit Factor: 1.12
-# Sharpe Ratio: 2.42
-# Calmar Ratio: 2.64
-# Omega Ratio: 1.16
-# 📈 Total short return: 2642.85
+# Profit Factor: 0.96
+# Sharpe Ratio: -0.08
+# Calmar Ratio: -0.22
+# Omega Ratio: 1.00
+# 📈 Total short return: -666.50
 #
 #
 # 📊 Total statistic:
 # Total trades: 2449 (1245 longs + 1204 shorts)
-# Sharpe Ratio: 2.19
-# Calmar Ratio: 1.62
-# Omega Ratio: 1.10
-# Max Drawdown: -1027.51 (-9.96%)
+# Sharpe Ratio: -1.35
+# Calmar Ratio: -0.47
+# Omega Ratio: 0.94
+# Max Drawdown: -3013.83 (-29.96%)
 #
 # 📈 Additional statistic:
 # Start capital: $10,000.00
-# End capital: $13,246.54
-# Total return: 32.47%
+# End capital: $7,175.93
+# Total return: -28.24%

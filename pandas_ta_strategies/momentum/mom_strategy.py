@@ -2,23 +2,26 @@ import pandas as pd
 import pandas_ta as ta
 import numpy as np
 from typing import Optional, Dict
+from collections import deque
 
 
-class InertiaStrategy:
-    """Inertia strategy — precomputed (fast)
+class MomentumStrategy:
+    """Momentum (MOM) strategy — percentile-based
+
+    MOM = close - close[length] (absolute price change)
 
     Signal logic:
-    - Inertia crosses above 50 → LONG
-    - Inertia crosses below 50 → SHORT
+    - LONG: MOM <= rolling_p_buy (extreme negative change)
+    - SHORT: MOM >= rolling_p_sell (extreme positive change)
 
-    No look-ahead: ta.inertia() is causal (uses only past data).
-    Precompute gives 100x speedup without violating no-look-ahead.
+    Key insight: MOM is absolute ($), so percentiles auto-adapt to any asset.
     """
 
     def __init__(self,
-                 length: int = 20,
-                 rvi_length: int = 14,
-                 threshold: float = 50.0,
+                 length: int = 10,
+                 buy_percentile: float = 10.0,
+                 sell_percentile: float = 90.0,
+                 lookback_bars: int = 425,
                  atr_period: int = 14,
                  sl_atr_mult: float = 2.0,
                  tp_atr_mult: float = 4.0,
@@ -30,8 +33,9 @@ class InertiaStrategy:
                  reset_after_loss: bool = True):
         """Strategy initialization"""
         self.length = length
-        self.rvi_length = rvi_length
-        self.threshold = threshold
+        self.buy_percentile = buy_percentile
+        self.sell_percentile = sell_percentile
+        self.lookback_bars = lookback_bars
         self.atr_period = atr_period
         self.sl_atr_mult = sl_atr_mult
         self.tp_atr_mult = tp_atr_mult
@@ -43,11 +47,13 @@ class InertiaStrategy:
         self.reset_after_loss = reset_after_loss
 
         # Precomputed arrays
-        self.inertia_series = None
+        self.mom_series = None
         self.atr_series = None
 
+        # Rolling MOM history for percentile calibration
+        self.mom_history = deque(maxlen=lookback_bars)
+
         # State
-        self.inertia_previous = None
         self.has_open_position = False
         self.current_capital = None
 
@@ -57,30 +63,22 @@ class InertiaStrategy:
         self.consecutive_wins = 0
 
     def precompute(self, data: pd.DataFrame) -> None:
-        """Precompute Inertia + ATR vectorized (causal, no look-ahead)"""
+        """Precompute MOM + ATR vectorized (causal, no look-ahead)"""
         print("🔧 Precomputing indicators...")
 
-        # Inertia — vectorized
-        inertia_result = ta.inertia(
-            close=data['close'],
-            high=data['high'],
-            low=data['low'],
-            length=self.length,
-            rvi_length=self.rvi_length
-        )
-        if inertia_result is not None and len(inertia_result) > 0:
-            self.inertia_series = inertia_result.values
-            valid = int(np.sum(~np.isnan(self.inertia_series)))
-            print(f"  ✅ Inertia computed: {valid} valid values out of {len(self.inertia_series)}")
+        # MOM via pandas_ta
+        mom_result = ta.mom(close=data['close'], length=self.length)
+        if mom_result is not None and len(mom_result) > 0:
+            self.mom_series = mom_result.values
+            valid = int(np.sum(~np.isnan(self.mom_series)))
+            print(f"  ✅ MOM computed: {valid} valid values")
         else:
-            self.inertia_series = np.full(len(data), np.nan)
-            print("  ❌ Inertia calculation failed")
+            self.mom_series = np.full(len(data), np.nan)
+            print("  ❌ MOM calculation failed")
 
-        # ATR — vectorized
+        # ATR
         atr_result = ta.atr(
-            high=data['high'],
-            low=data['low'],
-            close=data['close'],
+            high=data['high'], low=data['low'], close=data['close'],
             length=self.atr_period
         )
         if atr_result is not None:
@@ -89,11 +87,10 @@ class InertiaStrategy:
             self.atr_series = np.full(len(data), np.nan)
 
         # Stats
-        valid_inertia = self.inertia_series[~np.isnan(self.inertia_series)]
-        if len(valid_inertia) > 0:
-            print(f"📊 Inertia stats:")
-            print(f"  Range: min={valid_inertia.min():.2f}, max={valid_inertia.max():.2f}")
-            print(f"  Mean={valid_inertia.mean():.2f}, std={valid_inertia.std():.2f}")
+        valid_mom = self.mom_series[~np.isnan(self.mom_series)]
+        if len(valid_mom) > 0:
+            print(f"📊 MOM stats: min={valid_mom.min():.2f}, max={valid_mom.max():.2f}, "
+                  f"mean={valid_mom.mean():.2f}, std={valid_mom.std():.2f}")
 
         print(f"✅ Precomputed {len(data)} bars")
 
@@ -140,39 +137,46 @@ class InertiaStrategy:
     def signal_generator(self, price: float, kline_index: int,
                          current_capital: float = None,
                          high: float = None, low: float = None) -> Optional[Dict]:
-        """Generate signal — O(1) array lookups"""
-        if self.inertia_series is None:
+        """Generate signal — percentile-based MOM"""
+        if self.mom_series is None:
             return None
-        if kline_index >= len(self.inertia_series):
+        if kline_index >= len(self.mom_series):
             return None
 
-        current_inertia = self.inertia_series[kline_index]
+        current_mom = self.mom_series[kline_index]
         current_atr = self.atr_series[kline_index] if kline_index < len(self.atr_series) else None
 
-        if pd.isna(current_inertia):
+        if pd.isna(current_mom):
             return None
+
+        # Add MOM to rolling history
+        self.mom_history.append(current_mom)
 
         if self.has_open_position:
-            self.inertia_previous = current_inertia
             return None
 
-        if self.inertia_previous is None:
-            self.inertia_previous = current_inertia
+        # Need enough history for percentile
+        if len(self.mom_history) < self.lookback_bars:
             return None
+
+        # Rolling percentile thresholds
+        mom_array = np.array(self.mom_history)
+        buy_threshold = float(np.percentile(mom_array, self.buy_percentile))
+        sell_threshold = float(np.percentile(mom_array, self.sell_percentile))
 
         signal = None
 
-        # Crossover 50 line
-        if self.inertia_previous <= self.threshold and current_inertia > self.threshold:
+        # Extreme negative MOM → LONG (mean reversion)
+        if current_mom <= buy_threshold:
             signal = 'long'
-        elif self.inertia_previous >= self.threshold and current_inertia < self.threshold:
+        # Extreme positive MOM → SHORT (mean reversion)
+        elif current_mom >= sell_threshold:
             signal = 'short'
-
-        self.inertia_previous = current_inertia
 
         if signal is None:
             return None
 
+        # Build position
         sl = self.stop_loss(price, signal, current_atr)
         tp = self.take_profit(price, signal, current_atr)
 
@@ -192,29 +196,29 @@ class InertiaStrategy:
         return position
 
 # 🔍 TRADES DEBUG:
-# All trades: 2409
-# Win: 1004 (41.68%)
-# Loss: 1405 (58.32%)
-# Total profit from win trades: $50949.80
-# Total loss from loss trades: $45430.91
-# Total PnL: $5518.89
-# Average profit per trade: $50.75
-# Average loss per trade: $32.34
-# Profit/loss ratio: 1.57
+# All trades: 3019
+# Win: 1263 (41.84%)
+# Loss: 1756 (58.16%)
+# Total profit from win trades: $46559.19
+# Total loss from loss trades: $47868.97
+# Total PnL: $-1309.78
+# Average profit per trade: $36.86
+# Average loss per trade: $27.26
+# Profit/loss ratio: 1.35
 #
 # 📋 FIRST 5 TRADES:
-#   long: entry $87766.59, exit $88293.01, PnL: $29.98 (0.60%), reason: take_profit
-#   long: entry $88419.29, exit $88065.43, PnL: $-30.12 (-0.40%), reason: stop_loss
-#   long: entry $88099.99, exit $88628.41, PnL: $29.98 (0.60%), reason: take_profit
-#   short: entry $88705.71, exit $89060.71, PnL: $-30.12 (-0.40%), reason: stop_loss
-#   short: entry $88875.91, exit $89231.59, PnL: $-20.02 (-0.40%), reason: stop_loss
+#   long: entry $87569.76, exit $88077.56, PnL: $27.99 (0.56%), reason: take_profit
+#   short: entry $88134.39, exit $88504.62, PnL: $-33.10 (-0.44%), reason: stop_loss
+#   short: entry $88517.25, exit $88889.09, PnL: $-21.99 (-0.44%), reason: stop_loss
+#   short: entry $88883.01, exit $89256.39, PnL: $-21.94 (-0.44%), reason: stop_loss
+#   short: entry $89235.58, exit $89610.44, PnL: $-21.90 (-0.44%), reason: stop_loss
 #
 # 📋 LAST 5 TRADES:
-#   long: entry $63213.06, exit $62960.09, PnL: $-30.94 (-0.40%), reason: stop_loss
-#   short: entry $62875.04, exit $62497.91, PnL: $46.24 (0.60%), reason: take_profit
-#   long: entry $62643.76, exit $63019.50, PnL: $69.57 (0.60%), reason: take_profit
-#   short: entry $63003.74, exit $63255.88, PnL: $-59.11 (-0.40%), reason: stop_loss
-#   short: entry $63176.14, exit $62857.86, PnL: $38.98 (0.50%), reason: close_signal
+#   long: entry $63566.26, exit $63299.33, PnL: $-28.76 (-0.44%), reason: stop_loss
+#   long: entry $63294.93, exit $63029.15, PnL: $-19.11 (-0.44%), reason: stop_loss
+#   long: entry $62993.20, exit $62728.68, PnL: $-19.07 (-0.44%), reason: stop_loss
+#   long: entry $62628.56, exit $63010.15, PnL: $25.48 (0.59%), reason: take_profit
+#   short: entry $63026.50, exit $62864.09, PnL: $15.46 (0.24%), reason: close_signal
 #
 # ============================================================
 # 📊 Backtest result
@@ -222,35 +226,35 @@ class InertiaStrategy:
 # 📈 Long trades analyse:
 #
 # 📊 Trade results:
-# All trades: 1272
-# Win Rate: 40.57%
-# Profit Factor: 1.07
-# Sharpe Ratio: 1.18
-# Calmar Ratio: 2.31
-# Omega Ratio: 1.07
-# 📈 Total long return: 1744.42
+# All trades: 1580
+# Win Rate: 40.51%
+# Profit Factor: 0.92
+# Sharpe Ratio: -1.14
+# Calmar Ratio: -0.61
+# Omega Ratio: 0.94
+# 📈 Total long return: -1912.46
 #
 #
 # 📉 Short trades analyse:
 #
 # 📊 Trade results:
-# All trades: 1137
-# Win Rate: 42.92%
-# Profit Factor: 1.18
-# Sharpe Ratio: 2.56
-# Calmar Ratio: 5.00
-# Omega Ratio: 1.17
-# 📈 Total short return: 3774.47
+# All trades: 1439
+# Win Rate: 43.29%
+# Profit Factor: 1.03
+# Sharpe Ratio: 0.84
+# Calmar Ratio: 0.19
+# Omega Ratio: 1.05
+# 📈 Total short return: 602.68
 #
 #
 # 📊 Total statistic:
-# Total trades: 2409 (1272 longs + 1137 shorts)
-# Sharpe Ratio: 2.61
-# Calmar Ratio: 3.65
-# Omega Ratio: 1.12
-# Max Drawdown: -1085.94 (-7.52%)
+# Total trades: 3019 (1580 longs + 1439 shorts)
+# Sharpe Ratio: -0.25
+# Calmar Ratio: -0.21
+# Omega Ratio: 0.99
+# Max Drawdown: -3488.67 (-31.38%)
 #
 # 📈 Additional statistic:
 # Start capital: $10,000.00
-# End capital: $15,518.89
-# Total return: 55.19%
+# End capital: $8,690.22
+# Total return: -13.10%

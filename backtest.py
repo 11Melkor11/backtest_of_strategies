@@ -64,9 +64,9 @@ class BacktestEngine:
 
         # Applying slippage
         if position['signal'] == 'long':
-            actual_price = price * (1 + self.slippage_pct / 100)
+            actual_price = price * (1 + self.slippage_pct)
         else:  # short
-            actual_price = price * (1 - self.slippage_pct / 100)
+            actual_price = price * (1 - self.slippage_pct)
 
         if 'position_value' in position and position['position_value'] is not None:
             position_value = position['position_value']
@@ -107,9 +107,9 @@ class BacktestEngine:
 
         # Applying slippage
         if signal == 'long':
-            actual_exit_price = price * (1 - self.slippage_pct / 100)
+            actual_exit_price = price * (1 - self.slippage_pct)
         else:  # short
-            actual_exit_price = price * (1 + self.slippage_pct / 100)
+            actual_exit_price = price * (1 + self.slippage_pct)
 
         # PnL calculating
         if signal == 'long':
@@ -121,7 +121,7 @@ class BacktestEngine:
         gross_pnl = price_diff * position_size
 
         # Commission
-        commission = position_value * (self.commission_pct / 100)
+        commission = position_value * self.commission_pct
         net_pnl = gross_pnl - commission
 
         # Процент PnL относительно стоимости позиции

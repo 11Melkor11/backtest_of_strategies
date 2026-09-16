@@ -28,7 +28,7 @@ def download_data_chunk(session, start_timestamp, end_timestamp):
     """Скачивает данные за указанный период времени"""
     params = {
         'category': 'linear',
-        'symbol': 'BTCUSDT',
+        'symbol': 'ETHUSDT',
         'interval': '1',
         'start': start_timestamp,
         'end': end_timestamp,
@@ -136,7 +136,7 @@ def download_data_for_day(session, year, month, day):
 
 # ============ НАСТРОЙКИ ============
 start_year, start_month = 2026, 1
-end_year, end_month = 2026, 3
+end_year, end_month = 2026, 7
 
 save_dir = '../downloaded_data/'
 os.makedirs(save_dir, exist_ok=True)
@@ -192,7 +192,7 @@ if all_data:
     combined_all = combined_all.drop_duplicates(subset=['timestamp'], keep='first')
     combined_all = combined_all.sort_values('timestamp')
 
-    combined_file = os.path.join(save_dir, 'BTCUSDT_1m_01-03_2026_ALL.csv')
+    combined_file = os.path.join(save_dir, 'ETHUSDT_1m_01-07_2026_ALL.csv')
     combined_all.to_csv(combined_file, index=False, header=False)
 
     print("\n" + "=" * 60)
