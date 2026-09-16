@@ -257,26 +257,26 @@ class FisherStrategy:
 # All trades: 2336
 # Win: 933 (39.94%)
 # Loss: 1403 (60.06%)
-# Total profit from win trades: $42235.38
-# Total loss from loss trades: $40709.86
-# Total PnL: $1525.52
-# Average profit per trade: $45.27
-# Average loss per trade: $29.02
-# Profit/loss ratio: 1.56
+# Total profit from win trades: $30031.22
+# Total loss from loss trades: $33607.39
+# Total PnL: $-3576.17
+# Average profit per trade: $32.19
+# Average loss per trade: $23.95
+# Profit/loss ratio: 1.34
 #
 # 📋 FIRST 5 TRADES:
-#   short: entry $87718.91, exit $88069.97, PnL: $-20.02 (-0.40%), reason: stop_loss
-#   long: entry $88143.29, exit $88671.97, PnL: $29.92 (0.60%), reason: take_profit
-#   long: entry $88619.69, exit $89151.23, PnL: $45.01 (0.60%), reason: take_profit
-#   short: entry $89341.51, exit $89699.06, PnL: $-38.25 (-0.40%), reason: stop_loss
-#   short: entry $89699.71, exit $89161.69, PnL: $30.03 (0.60%), reason: take_profit
+#   short: entry $87710.23, exit $88078.69, PnL: $-22.00 (-0.44%), reason: stop_loss
+#   long: entry $88152.01, exit $88663.19, PnL: $27.93 (0.56%), reason: take_profit
+#   long: entry $88628.46, exit $89142.40, PnL: $42.02 (0.56%), reason: take_profit
+#   short: entry $89332.67, exit $89707.94, PnL: $-42.01 (-0.44%), reason: stop_loss
+#   short: entry $89690.83, exit $89170.52, PnL: $28.02 (0.56%), reason: take_profit
 #
 # 📋 LAST 5 TRADES:
-#   long: entry $63806.16, exit $63550.82, PnL: $-23.23 (-0.40%), reason: stop_loss
-#   long: entry $63398.76, exit $63145.05, PnL: $-23.18 (-0.40%), reason: stop_loss
-#   long: entry $62767.66, exit $62488.77, PnL: $-25.69 (-0.44%), reason: stop_loss
-#   short: entry $62680.04, exit $62930.88, PnL: $-23.09 (-0.40%), reason: stop_loss
-#   short: entry $63037.64, exit $62857.86, PnL: $16.40 (0.28%), reason: close_signal
+#   long: entry $63812.48, exit $63544.52, PnL: $-14.24 (-0.44%), reason: stop_loss
+#   long: entry $63405.04, exit $63138.80, PnL: $-14.21 (-0.44%), reason: stop_loss
+#   long: entry $62773.88, exit $62482.58, PnL: $-15.60 (-0.48%), reason: stop_loss
+#   short: entry $62673.83, exit $62937.11, PnL: $-14.15 (-0.44%), reason: stop_loss
+#   short: entry $63031.40, exit $62864.09, PnL: $7.87 (0.25%), reason: close_signal
 #
 # ============================================================
 # 📊 Backtest result
@@ -286,11 +286,11 @@ class FisherStrategy:
 # 📊 Trade results:
 # All trades: 1219
 # Win Rate: 39.79%
-# Profit Factor: 1.04
-# Sharpe Ratio: 0.79
-# Calmar Ratio: 1.13
-# Omega Ratio: 1.05
-# 📈 Total long return: 847.26
+# Profit Factor: 0.91
+# Sharpe Ratio: -1.68
+# Calmar Ratio: -0.46
+# Omega Ratio: 0.90
+# 📈 Total long return: -1657.17
 #
 #
 # 📉 Short trades analyse:
@@ -298,21 +298,21 @@ class FisherStrategy:
 # 📊 Trade results:
 # All trades: 1117
 # Win Rate: 40.11%
-# Profit Factor: 1.03
-# Sharpe Ratio: 0.59
-# Calmar Ratio: 0.90
-# Omega Ratio: 1.04
-# 📈 Total short return: 678.26
+# Profit Factor: 0.88
+# Sharpe Ratio: -1.82
+# Calmar Ratio: -0.53
+# Omega Ratio: 0.89
+# 📈 Total short return: -1919.00
 #
 #
 # 📊 Total statistic:
 # Total trades: 2336 (1219 longs + 1117 shorts)
-# Sharpe Ratio: 0.98
-# Calmar Ratio: 1.01
-# Omega Ratio: 1.04
-# Max Drawdown: -866.64 (-7.49%)
+# Sharpe Ratio: -2.47
+# Calmar Ratio: -0.49
+# Omega Ratio: 0.90
+# Max Drawdown: -3631.99 (-36.15%)
 #
 # 📈 Additional statistic:
 # Start capital: $10,000.00
-# End capital: $11,525.52
-# Total return: 15.26%
+# End capital: $6,423.83
+# Total return: -35.76%

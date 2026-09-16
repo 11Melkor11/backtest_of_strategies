@@ -272,26 +272,26 @@ class BRARStrategy:
 # All trades: 347
 # Win: 113 (32.56%)
 # Loss: 234 (67.44%)
-# Total profit from win trades: $13314.11
-# Total loss from loss trades: $14019.16
-# Total PnL: $-705.05
-# Average profit per trade: $117.82
-# Average loss per trade: $59.91
-# Profit/loss ratio: 1.97
+# Total profit from win trades: $12540.15
+# Total loss from loss trades: $13983.89
+# Total PnL: $-1443.74
+# Average profit per trade: $110.97
+# Average loss per trade: $59.76
+# Profit/loss ratio: 1.86
 #
 # 📋 FIRST 5 TRADES:
-#   short: entry $87889.81, exit $88768.89, PnL: $-50.02 (-1.00%), reason: stop_loss
-#   long: entry $88500.09, exit $90269.91, PnL: $99.48 (2.00%), reason: take_profit
-#   long: entry $89755.79, exit $91550.72, PnL: $150.71 (2.00%), reason: take_profit
-#   short: entry $91668.91, exit $92585.78, PnL: $-96.94 (-1.00%), reason: stop_loss
-#   long: entry $92783.19, exit $94638.67, PnL: $101.01 (2.00%), reason: take_profit
+#   short: entry $87881.11, exit $88777.68, PnL: $-52.01 (-1.04%), reason: stop_loss
+#   long: entry $88508.85, exit $90260.97, PnL: $97.47 (1.96%), reason: take_profit
+#   long: entry $89764.68, exit $91541.65, PnL: $147.64 (1.96%), reason: take_profit
+#   short: entry $91659.83, exit $92594.95, PnL: $-100.73 (-1.04%), reason: stop_loss
+#   long: entry $92792.38, exit $94629.30, PnL: $98.89 (1.96%), reason: take_profit
 #
 # 📋 LAST 5 TRADES:
-#   short: entry $64412.94, exit $65057.20, PnL: $-71.20 (-1.00%), reason: stop_loss
-#   long: entry $64629.76, exit $63983.34, PnL: $-47.11 (-1.00%), reason: stop_loss
-#   long: entry $63973.46, exit $63333.61, PnL: $-46.87 (-1.00%), reason: stop_loss
-#   long: entry $63333.96, exit $62700.50, PnL: $-46.64 (-1.00%), reason: stop_loss
-#   long: entry $62622.36, exit $62857.74, PnL: $17.43 (0.38%), reason: close_signal
+#   short: entry $64406.56, exit $65063.64, PnL: $-68.22 (-1.04%), reason: stop_loss
+#   long: entry $64636.16, exit $63977.00, PnL: $-45.11 (-1.04%), reason: stop_loss
+#   long: entry $63979.80, exit $63327.34, PnL: $-44.87 (-1.04%), reason: stop_loss
+#   long: entry $63340.23, exit $62694.29, PnL: $-44.64 (-1.04%), reason: stop_loss
+#   long: entry $62628.56, exit $62851.51, PnL: $14.35 (0.34%), reason: close_signal
 #
 # ============================================================
 # 📊 Backtest result
@@ -301,11 +301,11 @@ class BRARStrategy:
 # 📊 Trade results:
 # All trades: 302
 # Win Rate: 32.12%
-# Profit Factor: 0.92
-# Sharpe Ratio: -0.52
-# Calmar Ratio: -0.61
-# Omega Ratio: 0.94
-# 📈 Total long return: -959.13
+# Profit Factor: 0.87
+# Sharpe Ratio: -1.01
+# Calmar Ratio: -0.80
+# Omega Ratio: 0.88
+# 📈 Total long return: -1571.00
 #
 #
 # 📉 Short trades analyse:
@@ -313,21 +313,21 @@ class BRARStrategy:
 # 📊 Trade results:
 # All trades: 45
 # Win Rate: 35.56%
-# Profit Factor: 1.13
-# Sharpe Ratio: 0.31
-# Calmar Ratio: 0.16
-# Omega Ratio: 1.10
-# 📈 Total short return: 254.08
+# Profit Factor: 1.06
+# Sharpe Ratio: 0.12
+# Calmar Ratio: 0.06
+# Omega Ratio: 1.04
+# 📈 Total short return: 127.25
 #
 #
 # 📊 Total statistic:
 # Total trades: 347 (302 longs + 45 shorts)
-# Sharpe Ratio: -0.37
-# Calmar Ratio: -0.22
-# Omega Ratio: 0.96
-# Max Drawdown: -1663.07 (-15.60%)
+# Sharpe Ratio: -0.90
+# Calmar Ratio: -0.37
+# Omega Ratio: 0.90
+# Max Drawdown: -2080.49 (-19.60%)
 #
 # 📈 Additional statistic:
 # Start capital: $10,000.00
-# End capital: $9,294.95
-# Total return: -7.05%
+# End capital: $8,556.26
+# Total return: -14.44%

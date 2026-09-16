@@ -242,26 +242,26 @@ class CCIStrategy:
 # All trades: 2838
 # Win: 1116 (39.32%)
 # Loss: 1722 (60.68%)
-# Total profit from win trades: $47025.92
-# Total loss from loss trades: $47090.42
-# Total PnL: $-64.50
-# Average profit per trade: $42.14
-# Average loss per trade: $27.35
-# Profit/loss ratio: 1.54
+# Total profit from win trades: $32183.19
+# Total loss from loss trades: $37278.82
+# Total PnL: $-5095.63
+# Average profit per trade: $28.84
+# Average loss per trade: $21.65
+# Profit/loss ratio: 1.33
 #
 # 📋 FIRST 5 TRADES:
-#   long: entry $87719.19, exit $88245.32, PnL: $29.98 (0.60%), reason: take_profit
-#   long: entry $88302.29, exit $88831.92, PnL: $45.10 (0.60%), reason: take_profit
-#   long: entry $88840.99, exit $88485.45, PnL: $-38.32 (-0.40%), reason: stop_loss
-#   short: entry $88440.71, exit $88794.65, PnL: $-20.09 (-0.40%), reason: stop_loss
-#   long: entry $88793.49, exit $89326.07, PnL: $30.03 (0.60%), reason: take_profit
+#   long: entry $87727.87, exit $88236.59, PnL: $27.99 (0.56%), reason: take_profit
+#   long: entry $88311.03, exit $88823.13, PnL: $42.11 (0.56%), reason: take_profit
+#   long: entry $88849.78, exit $88476.69, PnL: $-42.08 (-0.44%), reason: stop_loss
+#   short: entry $88431.96, exit $88803.44, PnL: $-22.07 (-0.44%), reason: stop_loss
+#   long: entry $88802.28, exit $89317.23, PnL: $28.01 (0.56%), reason: take_profit
 #
 # 📋 LAST 5 TRADES:
-#   long: entry $63837.06, exit $63581.59, PnL: $-37.81 (-0.40%), reason: stop_loss
-#   short: entry $63605.34, exit $63223.83, PnL: $29.69 (0.60%), reason: take_profit
-#   short: entry $63212.94, exit $62833.78, PnL: $44.66 (0.60%), reason: take_profit
-#   short: entry $62622.24, exit $62872.85, PnL: $-37.95 (-0.40%), reason: stop_loss
-#   long: entry $62897.36, exit $62857.74, PnL: $-3.14 (-0.06%), reason: close_signal
+#   long: entry $63843.38, exit $63575.29, PnL: $-20.54 (-0.44%), reason: stop_loss
+#   short: entry $63599.04, exit $63230.09, PnL: $13.70 (0.56%), reason: take_profit
+#   short: entry $63206.68, exit $62840.00, PnL: $20.61 (0.56%), reason: take_profit
+#   short: entry $62616.04, exit $62879.08, PnL: $-20.60 (-0.44%), reason: stop_loss
+#   long: entry $62903.59, exit $62851.51, PnL: $-2.52 (-0.10%), reason: close_signal
 #
 # ============================================================
 # 📊 Backtest result
@@ -271,11 +271,11 @@ class CCIStrategy:
 # 📊 Trade results:
 # All trades: 1258
 # Win Rate: 38.39%
-# Profit Factor: 0.94
-# Sharpe Ratio: -0.85
-# Calmar Ratio: -0.68
-# Omega Ratio: 0.95
-# 📈 Total long return: -1146.84
+# Profit Factor: 0.81
+# Sharpe Ratio: -3.68
+# Calmar Ratio: -0.57
+# Omega Ratio: 0.81
+# 📈 Total long return: -2995.28
 #
 #
 # 📉 Short trades analyse:
@@ -283,21 +283,21 @@ class CCIStrategy:
 # 📊 Trade results:
 # All trades: 1580
 # Win Rate: 40.06%
-# Profit Factor: 1.04
-# Sharpe Ratio: 1.15
-# Calmar Ratio: 0.64
-# Omega Ratio: 1.06
-# 📈 Total short return: 1082.35
+# Profit Factor: 0.90
+# Sharpe Ratio: -1.68
+# Calmar Ratio: -0.40
+# Omega Ratio: 0.92
+# 📈 Total short return: -2100.35
 #
 #
 # 📊 Total statistic:
 # Total trades: 2838 (1258 longs + 1580 shorts)
-# Sharpe Ratio: 0.37
-# Calmar Ratio: -0.02
-# Omega Ratio: 1.01
-# Max Drawdown: -1941.06 (-16.83%)
+# Sharpe Ratio: -3.61
+# Calmar Ratio: -0.48
+# Omega Ratio: 0.87
+# Max Drawdown: -5388.89 (-52.68%)
 #
 # 📈 Additional statistic:
 # Start capital: $10,000.00
-# End capital: $9,935.50
-# Total return: -0.64%
+# End capital: $4,904.37
+# Total return: -50.96%

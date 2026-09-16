@@ -1,26 +1,30 @@
 import pandas as pd
+import pandas_ta as ta
 import numpy as np
 from typing import Optional, Dict
 from collections import deque
 
 
-class CoppockStrategy:
-    """Coppock Curve strategy — INCREMENTAL version
+class CMOStrategy:
+    """Chande Momentum Oscillator strategy — INCREMENTAL version
 
     Key principles:
-    - NO precompute — everything calculated bar-by-bar
-    - True no look-ahead bias
-    - Zero-line crossover signals (classic Coppock logic)
+    - NO precompute — everything is calculated bar-by-bar
+    - Rolling percentile from past data only
+    - True no look-ahead bias (simulates live trading)
     - ATR-based SL/TP with minimum floors
     - Anti-martingale position sizing
 
-    Note: Coppock was designed for MONTHLY charts. On 1m, use much larger periods.
+    Signal logic:
+    - LONG: CMO <= rolling buy threshold (p1 of last N bars)
+    - SHORT: CMO >= rolling sell threshold (p95 of last N bars)
     """
 
     def __init__(self,
-                 length: int = 10,  # WMA period
-                 fast: int = 110,  # Fast ROC period (adapted for 1m)
-                 slow: int = 140,  # Slow ROC period (adapted for 1m)
+                 cmo_period: int = 14,
+                 buy_percentile: float = 1.0,
+                 sell_percentile: float = 95.0,
+                 lookback_bars: int = 425,
                  atr_period: int = 14,
                  sl_atr_mult: float = 2.0,
                  tp_atr_mult: float = 4.0,
@@ -34,22 +38,24 @@ class CoppockStrategy:
         Strategy initialization
 
         Args:
-            length: WMA period for smoothing
-            fast: Fast ROC period
-            slow: Slow ROC period
+            cmo_period: CMO calculation period
+            buy_percentile: percentile for LONG threshold (lower tail)
+            sell_percentile: percentile for SHORT threshold (upper tail)
+            lookback_bars: rolling window for percentile calibration
             atr_period: ATR period
             sl_atr_mult: ATR multiplier for stop loss
             tp_atr_mult: ATR multiplier for take profit
-            min_sl_pct: minimum SL percentage
-            min_tp_pct: minimum TP percentage
+            min_sl_pct: minimum SL percentage (fee protection)
+            min_tp_pct: minimum TP percentage (fee protection)
             base_position_size_pct: base position size
             max_position_size_pct: maximum position size
             pyramid_multiplier: anti-martingale multiplier
             reset_after_loss: reset position after loss
         """
-        self.length = length
-        self.fast = fast
-        self.slow = slow
+        self.cmo_period = cmo_period
+        self.buy_percentile = buy_percentile
+        self.sell_percentile = sell_percentile
+        self.lookback_bars = lookback_bars
         self.atr_period = atr_period
         self.sl_atr_mult = sl_atr_mult
         self.tp_atr_mult = tp_atr_mult
@@ -61,79 +67,74 @@ class CoppockStrategy:
         self.reset_after_loss = reset_after_loss
 
         # === INCREMENTAL DATA STORAGE ===
-        # We need close prices for ROC calculation
-        self.close_history = deque(maxlen=max(self.fast, self.slow) + 1)
+        # CMO needs to keep track of gains/losses
+        self.prev_close = None
 
-        # ROC values history (for WMA calculation)
-        self.roc_sum_history = deque(maxlen=self.length)
+        # Rolling window of CMO values (past only!)
+        self.cmo_history = deque(maxlen=lookback_bars)
 
-        # ATR state
+        # Current CMO state (incremental calculation)
+        self.gains = deque(maxlen=cmo_period)  # Last N gains
+        self.losses = deque(maxlen=cmo_period)  # Last N losses
+
+        # ATR state (incremental)
+        self.tr_history = deque(maxlen=atr_period)  # True Range history
         self.prev_close_atr = None
-        self.tr_history = deque(maxlen=atr_period)
 
-        # Current Coppock value
-        self.coppock_previous = None
+        # Current rolling thresholds (computed each bar from cmo_history)
+        self.current_buy_threshold = None
+        self.current_sell_threshold = None
 
         # State
         self.has_open_position = False
         self.current_capital = None
         self.position_signal = None
+        self.bars_processed = 0
 
         # Money management
         self.current_position_pct = base_position_size_pct
         self.last_trade_won = False
         self.consecutive_wins = 0
 
-    def _calculate_roc(self, period: int) -> Optional[float]:
-        """Calculate ROC for given period from history"""
-        if len(self.close_history) <= period:
+    def _update_cmo_incremental(self, close: float) -> Optional[float]:
+        """
+        Update CMO incrementally using new close price
+
+        CMO = 100 * (Sum_Gains - Sum_Losses) / (Sum_Gains + Sum_Losses)
+        over the last N bars.
+
+        We maintain rolling sum of gains and losses.
+        """
+        if self.prev_close is None:
+            self.prev_close = close
             return None
 
-        current_close = self.close_history[-1]
-        past_close = self.close_history[-(period + 1)]
+        # Calculate gain/loss for current bar
+        change = close - self.prev_close
+        gain = max(change, 0)
+        loss = max(-change, 0)
 
-        if past_close == 0:
+        self.gains.append(gain)
+        self.losses.append(loss)
+
+        self.prev_close = close
+
+        # Need enough data
+        if len(self.gains) < self.cmo_period:
+            return None
+
+        sum_gains = sum(self.gains)
+        sum_losses = sum(self.losses)
+        total = sum_gains + sum_losses
+
+        if total == 0:
             return 0.0
 
-        return ((current_close - past_close) / past_close) * 100
-
-    def _calculate_wma(self, values: list, period: int) -> Optional[float]:
-        """Calculate Weighted Moving Average"""
-        if len(values) < period:
-            return None
-
-        recent = values[-period:]
-        weights = np.arange(1, period + 1)
-        return float(np.sum(np.array(recent) * weights) / np.sum(weights))
-
-    def _update_coppock_incremental(self, close: float) -> Optional[float]:
-        """
-        Update Coppock Curve incrementally.
-
-        Coppock = WMA(ROC(fast) + ROC(slow), length)
-        """
-        self.close_history.append(close)
-
-        # Calculate both ROCs
-        roc_fast = self._calculate_roc(self.fast)
-        roc_slow = self._calculate_roc(self.slow)
-
-        if roc_fast is None or roc_slow is None:
-            return None
-
-        # Sum of ROCs
-        roc_sum = roc_fast + roc_slow
-        self.roc_sum_history.append(roc_sum)
-
-        # WMA of ROC sums
-        if len(self.roc_sum_history) < self.length:
-            return None
-
-        coppock = self._calculate_wma(list(self.roc_sum_history), self.length)
-        return coppock
+        cmo = 100.0 * (sum_gains - sum_losses) / total
+        return cmo
 
     def _update_atr_incremental(self, high: float, low: float, close: float) -> Optional[float]:
-        """Update ATR incrementally"""
+        """Update ATR incrementally using Wilder's smoothing"""
         if self.prev_close_atr is None:
             tr = high - low
             self.prev_close_atr = close
@@ -150,7 +151,22 @@ class CoppockStrategy:
         if len(self.tr_history) < self.atr_period:
             return None
 
+        # Simple ATR: average of TR
         return sum(self.tr_history) / len(self.tr_history)
+
+    def _update_rolling_thresholds(self):
+        """
+        Update rolling percentile thresholds from cmo_history
+
+        This uses ONLY past data (cmo_history contains past CMO values).
+        """
+        if len(self.cmo_history) < self.lookback_bars:
+            return  # Not enough history yet
+
+        cmo_array = np.array(self.cmo_history)
+
+        self.current_buy_threshold = float(np.percentile(cmo_array, self.buy_percentile))
+        self.current_sell_threshold = float(np.percentile(cmo_array, self.sell_percentile))
 
     def calculate_position_size(self, current_capital: float, price: float) -> float:
         """Calculate position size with anti-martingale"""
@@ -206,42 +222,51 @@ class CoppockStrategy:
     def signal_generator(self, price: float, kline_index: int,
                          current_capital: float = None,
                          high: float = None, low: float = None) -> Optional[Dict]:
-        """Generate signal — INCREMENTAL, no look-ahead"""
+        """
+        Generate signal — INCREMENTAL, no look-ahead
+
+        Everything is calculated from current and past data only.
+        """
+        self.bars_processed += 1
+
+        # Fallback if high/low not provided
         if high is None:
             high = price
         if low is None:
             low = price
 
-        # 1. UPDATE COPPOCK INCREMENTALLY
-        current_coppock = self._update_coppock_incremental(price)
-        if current_coppock is None:
+        # === 1. UPDATE CMO INCREMENTALLY ===
+        current_cmo = self._update_cmo_incremental(price)
+        if current_cmo is None:
             return None
 
-        # 2. UPDATE ATR
+        # Add current CMO to rolling history
+        self.cmo_history.append(current_cmo)
+
+        # === 2. UPDATE ATR INCREMENTALLY ===
         current_atr = self._update_atr_incremental(high, low, price)
 
-        # 3. CHECK FOR POSITION
+        # === 3. UPDATE ROLLING THRESHOLDS ===
+        self._update_rolling_thresholds()
+
+        # === 4. CHECK IF WE CAN TRADE ===
+        if self.current_buy_threshold is None or self.current_sell_threshold is None:
+            return None  # Not enough history for thresholds
+
         if self.has_open_position:
-            self.coppock_previous = current_coppock
             return None
 
-        # 4. GENERATE SIGNAL (zero-line crossover)
+        # === 5. GENERATE SIGNAL ===
         signal = None
-        if self.coppock_previous is not None:
-            # Cross above 0 → LONG (classic Coppock buy signal)
-            if self.coppock_previous <= 0 and current_coppock > 0:
-                signal = 'long'
-            # Cross below 0 → SHORT
-            elif self.coppock_previous >= 0 and current_coppock < 0:
-                signal = 'short'
-
-        # Update previous
-        self.coppock_previous = current_coppock
+        if current_cmo <= self.current_buy_threshold:
+            signal = 'long'
+        elif current_cmo >= self.current_sell_threshold:
+            signal = 'short'
 
         if signal is None:
             return None
 
-        # 5. BUILD POSITION
+        # === 6. BUILD POSITION ===
         sl = self.stop_loss(price, signal, current_atr)
         tp = self.take_profit(price, signal, current_atr)
 
@@ -265,29 +290,29 @@ class CoppockStrategy:
         return position
 
 # 🔍 TRADES DEBUG:
-# All trades: 1242
-# Win: 497 (40.02%)
-# Loss: 745 (59.98%)
-# Total profit from win trades: $19684.92
-# Total loss from loss trades: $19496.94
-# Total PnL: $187.98
-# Average profit per trade: $39.61
-# Average loss per trade: $26.17
-# Profit/loss ratio: 1.51
+# All trades: 2245
+# Win: 915 (40.76%)
+# Loss: 1330 (59.24%)
+# Total profit from win trades: $32155.77
+# Total loss from loss trades: $34832.90
+# Total PnL: $-2677.14
+# Average profit per trade: $35.14
+# Average loss per trade: $26.19
+# Profit/loss ratio: 1.34
 #
 # 📋 FIRST 5 TRADES:
-#   short: entry $87900.61, exit $88252.39, PnL: $-20.02 (-0.40%), reason: stop_loss
-#   short: entry $88106.61, exit $88459.22, PnL: $-19.98 (-0.40%), reason: stop_loss
-#   short: entry $88587.91, exit $88942.44, PnL: $-19.94 (-0.40%), reason: stop_loss
-#   short: entry $88632.81, exit $88987.52, PnL: $-19.90 (-0.40%), reason: stop_loss
-#   short: entry $89403.01, exit $88866.77, PnL: $29.74 (0.60%), reason: take_profit
+#   short: entry $87755.92, exit $88124.57, PnL: $-22.00 (-0.44%), reason: stop_loss
+#   short: entry $88134.39, exit $88504.62, PnL: $-21.96 (-0.44%), reason: stop_loss
+#   short: entry $88517.25, exit $88889.09, PnL: $-21.91 (-0.44%), reason: stop_loss
+#   long: entry $88648.06, exit $89162.12, PnL: $27.81 (0.56%), reason: take_profit
+#   short: entry $89453.55, exit $89829.33, PnL: $-32.88 (-0.44%), reason: stop_loss
 #
 # 📋 LAST 5 TRADES:
-#   short: entry $64647.64, exit $64259.87, PnL: $30.49 (0.60%), reason: take_profit
-#   long: entry $64274.46, exit $64017.24, PnL: $-30.63 (-0.40%), reason: stop_loss
-#   long: entry $63864.46, exit $63608.88, PnL: $-20.36 (-0.40%), reason: stop_loss
-#   long: entry $62876.16, exit $63253.30, PnL: $30.42 (0.60%), reason: take_profit
-#   short: entry $62936.14, exit $62857.86, PnL: $9.48 (0.12%), reason: close_signal
+#   short: entry $64366.86, exit $63993.46, PnL: $20.47 (0.56%), reason: take_profit
+#   long: entry $63628.66, exit $63361.47, PnL: $-24.18 (-0.44%), reason: stop_loss
+#   long: entry $63088.81, exit $62823.89, PnL: $-16.07 (-0.44%), reason: stop_loss
+#   long: entry $62628.56, exit $62991.73, PnL: $20.41 (0.56%), reason: take_profit
+#   short: entry $63027.70, exit $62864.09, PnL: $13.13 (0.24%), reason: close_signal
 #
 # ============================================================
 # 📊 Backtest result
@@ -295,35 +320,35 @@ class CoppockStrategy:
 # 📈 Long trades analyse:
 #
 # 📊 Trade results:
-# All trades: 645
-# Win Rate: 37.36%
-# Profit Factor: 0.88
-# Sharpe Ratio: -0.89
-# Calmar Ratio: -2.24
-# Omega Ratio: 0.93
-# 📈 Total long return: -1248.71
+# All trades: 650
+# Win Rate: 39.54%
+# Profit Factor: 0.87
+# Sharpe Ratio: -1.57
+# Calmar Ratio: -0.42
+# Omega Ratio: 0.88
+# 📈 Total long return: -1457.57
 #
 #
 # 📉 Short trades analyse:
 #
 # 📊 Trade results:
-# All trades: 597
-# Win Rate: 42.88%
-# Profit Factor: 1.16
-# Sharpe Ratio: 1.65
-# Calmar Ratio: 2.58
-# Omega Ratio: 1.15
-# 📈 Total short return: 1436.69
+# All trades: 1595
+# Win Rate: 41.25%
+# Profit Factor: 0.95
+# Sharpe Ratio: -1.03
+# Calmar Ratio: -0.35
+# Omega Ratio: 0.95
+# 📈 Total short return: -1219.57
 #
 #
 # 📊 Total statistic:
-# Total trades: 1242 (645 longs + 597 shorts)
-# Sharpe Ratio: 0.50
-# Calmar Ratio: 0.17
-# Omega Ratio: 1.03
-# Max Drawdown: -577.51 (-5.54%)
+# Total trades: 2245 (650 longs + 1595 shorts)
+# Sharpe Ratio: -1.71
+# Calmar Ratio: -0.38
+# Omega Ratio: 0.93
+# Max Drawdown: -3874.07 (-34.92%)
 #
 # 📈 Additional statistic:
 # Start capital: $10,000.00
-# End capital: $10,187.98
-# Total return: 1.88%
+# End capital: $7,322.86
+# Total return: -26.77%

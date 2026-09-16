@@ -360,26 +360,26 @@ class BOPStrategy:
 # All trades: 1425
 # Win: 213 (14.95%)
 # Loss: 1212 (85.05%)
-# Total profit from win trades: $26945.06
-# Total loss from loss trades: $24376.10
-# Total PnL: $2568.96
-# Average profit per trade: $126.50
-# Average loss per trade: $20.11
-# Profit/loss ratio: 6.29
+# Total profit from win trades: $22789.38
+# Total loss from loss trades: $23533.10
+# Total PnL: $-743.73
+# Average profit per trade: $106.99
+# Average loss per trade: $19.42
+# Profit/loss ratio: 5.51
 #
 # 📋 FIRST 5 TRADES:
-#   short: entry $87703.11, exit $87966.40, PnL: $-15.02 (-0.30%), reason: stop_loss
-#   short: entry $87890.81, exit $88154.66, PnL: $-15.00 (-0.30%), reason: stop_loss
-#   long: entry $88178.19, exit $89941.57, PnL: $99.68 (2.00%), reason: take_profit
-#   short: entry $89474.51, exit $89756.88, PnL: $-23.85 (-0.32%), reason: stop_loss
-#   long: entry $89765.49, exit $89491.01, PnL: $-15.37 (-0.31%), reason: stop_loss
+#   short: entry $87694.43, exit $87975.11, PnL: $-17.00 (-0.34%), reason: stop_loss
+#   short: entry $87882.11, exit $88163.39, PnL: $-16.97 (-0.34%), reason: stop_loss
+#   long: entry $88186.92, exit $89932.67, PnL: $97.65 (1.96%), reason: take_profit
+#   short: entry $89465.65, exit $89765.77, PnL: $-26.83 (-0.36%), reason: stop_loss
+#   long: entry $89774.38, exit $89482.15, PnL: $-17.34 (-0.35%), reason: stop_loss
 #
 # 📋 LAST 5 TRADES:
-#   short: entry $65016.43, exit $65211.62, PnL: $-28.08 (-0.30%), reason: stop_loss
-#   long: entry $65315.37, exit $65119.28, PnL: $-18.68 (-0.30%), reason: stop_loss
-#   short: entry $65026.63, exit $63726.23, PnL: $124.14 (2.00%), reason: take_profit
-#   long: entry $63660.16, exit $63469.06, PnL: $-28.25 (-0.30%), reason: stop_loss
-#   short: entry $63434.04, exit $62857.86, PnL: $56.81 (0.91%), reason: close_signal
+#   short: entry $65010.00, exit $65218.07, PnL: $-23.44 (-0.34%), reason: stop_loss
+#   long: entry $65321.83, exit $65112.84, PnL: $-15.58 (-0.34%), reason: stop_loss
+#   short: entry $65020.20, exit $63732.54, PnL: $89.69 (1.96%), reason: take_profit
+#   long: entry $63666.47, exit $63462.77, PnL: $-23.56 (-0.34%), reason: stop_loss
+#   short: entry $63427.76, exit $62864.09, PnL: $40.03 (0.87%), reason: close_signal
 #
 # ============================================================
 # 📊 Backtest result
@@ -389,11 +389,11 @@ class BOPStrategy:
 # 📊 Trade results:
 # All trades: 715
 # Win Rate: 13.99%
-# Profit Factor: 1.03
-# Sharpe Ratio: 0.12
-# Calmar Ratio: 0.26
-# Omega Ratio: 1.01
-# 📈 Total long return: 352.87
+# Profit Factor: 0.90
+# Sharpe Ratio: -1.19
+# Calmar Ratio: -0.53
+# Omega Ratio: 0.88
+# 📈 Total long return: -1218.02
 #
 #
 # 📉 Short trades analyse:
@@ -401,21 +401,21 @@ class BOPStrategy:
 # 📊 Trade results:
 # All trades: 710
 # Win Rate: 15.92%
-# Profit Factor: 1.19
-# Sharpe Ratio: 1.56
-# Calmar Ratio: 1.61
-# Omega Ratio: 1.19
-# 📈 Total short return: 2216.08
+# Profit Factor: 1.04
+# Sharpe Ratio: 0.31
+# Calmar Ratio: 0.21
+# Omega Ratio: 1.03
+# 📈 Total short return: 474.29
 #
 #
 # 📊 Total statistic:
 # Total trades: 1425 (715 longs + 710 shorts)
-# Sharpe Ratio: 1.20
-# Calmar Ratio: 0.93
-# Omega Ratio: 1.10
-# Max Drawdown: -1694.26 (-13.69%)
+# Sharpe Ratio: -0.60
+# Calmar Ratio: -0.16
+# Omega Ratio: 0.96
+# Max Drawdown: -2600.05 (-22.97%)
 #
 # 📈 Additional statistic:
 # Start capital: $10,000.00
-# End capital: $12,568.96
-# Total return: 25.69%
+# End capital: $9,256.27
+# Total return: -7.44%

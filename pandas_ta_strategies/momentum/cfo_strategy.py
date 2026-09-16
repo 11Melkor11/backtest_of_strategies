@@ -254,26 +254,26 @@ class CFOStrategy:
 # All trades: 2241
 # Win: 880 (39.27%)
 # Loss: 1361 (60.73%)
-# Total profit from win trades: $40415.36
-# Total loss from loss trades: $39396.58
-# Total PnL: $1018.78
-# Average profit per trade: $45.93
-# Average loss per trade: $28.95
-# Profit/loss ratio: 1.59
+# Total profit from win trades: $29248.54
+# Total loss from loss trades: $32938.29
+# Total PnL: $-3689.75
+# Average profit per trade: $33.24
+# Average loss per trade: $24.20
+# Profit/loss ratio: 1.37
 #
 # 📋 FIRST 5 TRADES:
-#   long: entry $88469.29, exit $88999.93, PnL: $29.98 (0.60%), reason: take_profit
-#   long: entry $88874.69, exit $89407.76, PnL: $45.10 (0.60%), reason: take_profit
-#   long: entry $89736.79, exit $89377.66, PnL: $-38.32 (-0.40%), reason: stop_loss
-#   short: entry $88829.91, exit $89185.41, PnL: $-20.09 (-0.40%), reason: stop_loss
-#   long: entry $89587.79, exit $89216.70, PnL: $-20.76 (-0.41%), reason: stop_loss
+#   long: entry $88478.05, exit $88991.12, PnL: $27.99 (0.56%), reason: take_profit
+#   long: entry $88883.49, exit $89398.91, PnL: $42.11 (0.56%), reason: take_profit
+#   long: entry $89745.67, exit $89368.81, PnL: $-42.09 (-0.44%), reason: stop_loss
+#   short: entry $88821.12, exit $89194.24, PnL: $-22.07 (-0.44%), reason: stop_loss
+#   long: entry $89596.66, exit $89207.87, PnL: $-22.71 (-0.45%), reason: stop_loss
 #
 # 📋 LAST 5 TRADES:
-#   long: entry $65157.67, exit $64896.91, PnL: $-21.90 (-0.40%), reason: stop_loss
-#   short: entry $64330.14, exit $63944.28, PnL: $32.73 (0.60%), reason: take_profit
-#   short: entry $63946.14, exit $63562.58, PnL: $49.24 (0.60%), reason: take_profit
-#   short: entry $63727.84, exit $63345.59, PnL: $62.65 (0.60%), reason: take_profit
-#   short: entry $62767.54, exit $63019.33, PnL: $-42.17 (-0.40%), reason: stop_loss
+#   long: entry $65164.12, exit $64890.48, PnL: $-13.80 (-0.44%), reason: stop_loss
+#   short: entry $64323.77, exit $63950.61, PnL: $17.53 (0.56%), reason: take_profit
+#   short: entry $63939.81, exit $63568.88, PnL: $26.37 (0.56%), reason: take_profit
+#   short: entry $63721.53, exit $63351.86, PnL: $33.54 (0.56%), reason: take_profit
+#   short: entry $62761.32, exit $63025.57, PnL: $-26.55 (-0.44%), reason: stop_loss
 #
 # ============================================================
 # 📊 Backtest result
@@ -283,11 +283,11 @@ class CFOStrategy:
 # 📊 Trade results:
 # All trades: 1075
 # Win Rate: 39.07%
-# Profit Factor: 1.02
-# Sharpe Ratio: 0.60
-# Calmar Ratio: 0.33
-# Omega Ratio: 1.04
-# 📈 Total long return: 319.73
+# Profit Factor: 0.88
+# Sharpe Ratio: -1.78
+# Calmar Ratio: -0.50
+# Omega Ratio: 0.89
+# 📈 Total long return: -1882.78
 #
 #
 # 📉 Short trades analyse:
@@ -295,21 +295,21 @@ class CFOStrategy:
 # 📊 Trade results:
 # All trades: 1166
 # Win Rate: 39.45%
-# Profit Factor: 1.03
-# Sharpe Ratio: 0.65
-# Calmar Ratio: 0.73
-# Omega Ratio: 1.04
-# 📈 Total short return: 699.05
+# Profit Factor: 0.90
+# Sharpe Ratio: -1.72
+# Calmar Ratio: -0.48
+# Omega Ratio: 0.90
+# 📈 Total short return: -1806.97
 #
 #
 # 📊 Total statistic:
 # Total trades: 2241 (1075 longs + 1166 shorts)
-# Sharpe Ratio: 0.88
-# Calmar Ratio: 0.53
-# Omega Ratio: 1.04
-# Max Drawdown: -1107.55 (-9.58%)
+# Sharpe Ratio: -2.47
+# Calmar Ratio: -0.49
+# Omega Ratio: 0.90
+# Max Drawdown: -3810.74 (-37.84%)
 #
 # 📈 Additional statistic:
 # Start capital: $10,000.00
-# End capital: $11,018.78
-# Total return: 10.19%
+# End capital: $6,310.25
+# Total return: -36.90%
