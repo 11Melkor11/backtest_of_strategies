@@ -5,7 +5,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from backtest import BacktestEngine
-from pandas_ta_strategies.trend.ttmtrend_strategy import TTMTrendStrategy
+from pandas_ta_strategies.volume.vp_strategy import VPStrategy
 
 def load_data(file_path: str) -> pd.DataFrame:
     """Load data from csv file"""
@@ -40,7 +40,7 @@ def main():
     print(f"Klines loaded {len(data)} ")
     print(f"Period: {data['timestamp'].iloc[0]} - {data['timestamp'].iloc[-1]}")
 
-    strategy = TTMTrendStrategy()
+    strategy = VPStrategy()
 
     # Backtest creation
     backtester = BacktestEngine(
