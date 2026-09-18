@@ -4,7 +4,6 @@ from typing import Dict, List, Optional
 from dataclasses import dataclass
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
-from tqdm import tqdm
 
 
 @dataclass
