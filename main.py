@@ -5,7 +5,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from backtest import BacktestEngine
-from talib_strategies.volume.vwap_strategy import VWAPStrategy
+from talib_strategies.overlap.zlema_strategy import ZLEMAStrategy
 
 def load_data(file_path: str) -> pd.DataFrame:
     """Load data from csv file"""
@@ -40,7 +40,7 @@ def main():
     print(f"Klines loaded {len(data)} ")
     print(f"Period: {data['timestamp'].iloc[0]} - {data['timestamp'].iloc[-1]}")
 
-    strategy = VWAPStrategy()
+    strategy = ZLEMAStrategy()
 
     # Backtest creation
     backtester = BacktestEngine(
