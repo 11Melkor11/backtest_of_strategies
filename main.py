@@ -5,7 +5,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from backtest import BacktestEngine
-from talib_strategies.overlap.zlema_strategy import ZLEMAStrategy
+from talib_strategies.pattern_recognition.takuri_strategy import TakuriStrategy
 
 def load_data(file_path: str) -> pd.DataFrame:
     """Load data from csv file"""
@@ -28,7 +28,7 @@ def main():
     """Main function"""
 
     # Data path
-    data_file = 'downloaded_data/BTCUSDT_1m_01-07_2026_ALL.csv'
+    data_file = 'downloaded_data/BTCUSDT_15m_01-07_2026_ALL.csv'
 
     if not os.path.exists(data_file):
         print(f"❌ Файл {data_file} не найден!")
@@ -40,7 +40,7 @@ def main():
     print(f"Klines loaded {len(data)} ")
     print(f"Period: {data['timestamp'].iloc[0]} - {data['timestamp'].iloc[-1]}")
 
-    strategy = ZLEMAStrategy()
+    strategy = TakuriStrategy()
 
     # Backtest creation
     backtester = BacktestEngine(

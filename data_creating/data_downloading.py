@@ -8,8 +8,33 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 
+# ==============================
+# CONFIG
+# ==============================
+
+SYMBOL = 'BTCUSDT'
+INTERVAL = '60'
+INTERVAL_MINUTES = 60
+
+START_YEAR, START_MONTH = 2026, 1
+END_YEAR,   END_MONTH   = 2026, 7
+
+SAVE_DIR = '../downloaded_data/'
+OUTPUT_FILE = os.path.join(SAVE_DIR, f'{SYMBOL}_{INTERVAL}m_{START_MONTH:02d}-{END_MONTH:02d}_{START_YEAR}_ALL.csv')
+
+# Bybit v5 limit for kline endpoint
+BYBIT_MAX_LIMIT = 1000
+
+# Seconds to sleep between requests (avoid rate limit)
+REQUEST_DELAY = 0.3
+
+
+# ==============================
+# SESSION
+# ==============================
+
 def create_session():
-    """Создает сессию с повторными попытками"""
+    """Create a requests session with retry policy."""
     session = requests.Session()
     retry = Retry(
         total=5,
@@ -24,189 +49,203 @@ def create_session():
     return session
 
 
-def download_data_chunk(session, start_timestamp, end_timestamp):
-    """Скачивает данные за указанный период времени"""
+# ==============================
+# DOWNLOAD
+# ==============================
+
+def download_klines(session, start_ts_ms, end_ts_ms):
+    """Download a single chunk of klines from Bybit v5.
+
+    Args:
+        session: requests.Session
+        start_ts_ms: start timestamp in milliseconds (UTC)
+        end_ts_ms: end timestamp in milliseconds (UTC)
+
+    Returns:
+        list of klines (each kline is [start, open, high, low, close, volume, turnover])
+    """
     params = {
         'category': 'linear',
-        'symbol': 'ETHUSDT',
-        'interval': '1',
-        'start': start_timestamp,
-        'end': end_timestamp,
-        'limit': 1000
+        'symbol': SYMBOL,
+        'interval': INTERVAL,
+        'start': start_ts_ms,
+        'end': end_ts_ms,
+        'limit': BYBIT_MAX_LIMIT
     }
 
-    max_retries = 3
-    for attempt in range(max_retries):
+    for attempt in range(3):
         try:
-            response = session.get('https://api.bybit.com/v5/market/kline', params=params, timeout=30)
+            response = session.get(
+                'https://api.bybit.com/v5/market/kline',
+                params=params,
+                timeout=30
+            )
 
             if response.status_code == 200:
                 data = response.json()
                 if data.get('retCode') == 0:
-                    klines = data.get('result', {}).get('list', [])
-                    return klines
-                elif data.get('retCode') == 10006:  # Rate limit exceeded
-                    print(f"  Rate limit, waiting 2 seconds...")
+                    return data.get('result', {}).get('list', [])
+                elif data.get('retCode') == 10006:  # rate limit
+                    print("  ⏳ Rate limit, waiting 2s...")
                     time.sleep(2)
                     continue
                 else:
-                    print(f"  API Error: {data.get('retMsg', 'Unknown error')}")
+                    print(f"  ❌ API error: {data.get('retMsg', 'unknown')}")
                     time.sleep(1)
             else:
-                print(f"  HTTP Error {response.status_code}")
+                print(f"  ❌ HTTP {response.status_code}")
                 time.sleep(1)
 
         except requests.exceptions.RequestException as e:
-            print(f"  Request error: {e}")
-            if attempt < max_retries - 1:
-                time.sleep(2 * (attempt + 1))
-            else:
-                return []
+            print(f"  ⚠️  Request error: {e}")
+            time.sleep(2 * (attempt + 1))
         except Exception as e:
-            print(f"  Unexpected error: {e}")
-            if attempt < max_retries - 1:
-                time.sleep(2)
-            else:
-                return []
+            print(f"  ⚠️  Unexpected error: {e}")
+            time.sleep(2)
 
     return []
 
 
-def download_data_for_day(session, year, month, day):
-    """Скачивает все 1-минутные свечи за один день"""
-    start_date = datetime.datetime(year, month, day, 0, 0, 0, tzinfo=datetime.timezone.utc)
-    end_date = datetime.datetime(year, month, day, 23, 59, 0, tzinfo=datetime.timezone.utc)
+def download_range(session, start_dt, end_dt):
+    """Download all klines in [start_dt, end_dt] using paginated chunks.
 
-    start_timestamp = int(start_date.timestamp() * 1000)
-    end_timestamp = int(end_date.timestamp() * 1000)
+    Chunk size = BYBIT_MAX_LIMIT * INTERVAL_MINUTES minutes.
+
+    Args:
+        session: requests.Session
+        start_dt: datetime (UTC, tz-aware)
+        end_dt: datetime (UTC, tz-aware)
+
+    Returns:
+        DataFrame with columns [timestamp, open, high, low, close, volume]
+        or None if nothing was downloaded.
+    """
+    chunk_ms = BYBIT_MAX_LIMIT * INTERVAL_MINUTES * 60 * 1000
+
+    start_ts = int(start_dt.timestamp() * 1000)
+    end_ts = int(end_dt.timestamp() * 1000)
 
     all_klines = []
-    current_start = start_timestamp
+    cursor = start_ts
+    request_count = 0
 
-    # 1000 минут = 16 часов 40 минут
-    # Для 1-минутных свечей нужно 2 запроса: 1000 + 440 минут
-    chunk_duration = 1000 * 60 * 1000  # 1000 минут в миллисекундах
+    while cursor < end_ts:
+        chunk_end = min(cursor + chunk_ms - 1, end_ts)
 
-    while current_start < end_timestamp:
-        current_end = min(current_start + chunk_duration - 60 * 1000, end_timestamp)  # -1 минута для избежания дублей
-
-        klines = download_data_chunk(session, current_start, current_end)
+        klines = download_klines(session, cursor, chunk_end)
+        request_count += 1
 
         if klines:
             all_klines.extend(klines)
 
-        # Переходим к следующему chunk
-        current_start = current_end + 60 * 1000  # +1 минута
+        cursor = chunk_end + 1
+        time.sleep(REQUEST_DELAY)
 
-        # Небольшая задержка между запросами
-        time.sleep(0.5)  # Увеличил задержку
+    if not all_klines:
+        return None
 
-    if all_klines:
-        # Убираем дубликаты
-        seen_timestamps = set()
-        unique_klines = []
+    # Deduplicate by timestamp (kline[0])
+    seen = set()
+    unique = []
+    for k in all_klines:
+        ts = k[0]
+        if ts not in seen:
+            seen.add(ts)
+            unique.append(k)
 
-        for kline in all_klines:
-            if kline[0] not in seen_timestamps:
-                seen_timestamps.add(kline[0])
-                unique_klines.append(kline)
+    # Sort ascending by timestamp
+    unique.sort(key=lambda x: int(x[0]))
 
-        # Сортируем по времени
-        unique_klines.sort(key=lambda x: int(x[0]))
+    df = pd.DataFrame(
+        unique,
+        columns=['timestamp', 'open', 'high', 'low', 'close', 'volume', 'turnover']
+    )
 
-        # Конвертируем в DataFrame
-        df = pd.DataFrame(unique_klines, columns=['timestamp', 'open', 'high', 'low', 'close', 'volume', 'turnover'])
+    # Convert timestamp (ms) -> UTC datetime string
+    df['timestamp'] = pd.to_datetime(
+        df['timestamp'].astype(int), unit='ms', utc=True
+    ).dt.strftime('%Y-%m-%d %H:%M:%S')
 
-        # Конвертируем timestamp в datetime (UTC)
-        df['timestamp'] = pd.to_datetime(df['timestamp'].astype(int), unit='ms', utc=True)
-        df['timestamp'] = df['timestamp'].dt.strftime('%Y-%m-%d %H:%M:%S')
+    for col in ['open', 'high', 'low', 'close', 'volume']:
+        df[col] = pd.to_numeric(df[col], errors='coerce')
 
-        # Конвертируем числовые колонки
-        df['open'] = df['open'].astype(float).round(2)
-        df['high'] = df['high'].astype(float).round(2)
-        df['low'] = df['low'].astype(float).round(2)
-        df['close'] = df['close'].astype(float).round(2)
+    df = df[['timestamp', 'open', 'high', 'low', 'close', 'volume']]
 
-        df = df[['timestamp', 'open', 'high', 'low', 'close', 'volume']]
-
-        return df
-
-    return None
+    return df
 
 
-# ============ НАСТРОЙКИ ============
-start_year, start_month = 2026, 1
-end_year, end_month = 2026, 7
+# ==============================
+# MAIN
+# ==============================
 
-save_dir = '../downloaded_data/'
-os.makedirs(save_dir, exist_ok=True)
+def main():
+    os.makedirs(SAVE_DIR, exist_ok=True)
 
-print(f"📊 Downloading 1-minute candles {start_month:02d}.{start_year} - {end_month:02d}.{end_year} (UTC)")
-print("=" * 60)
+    print(f"📊 Downloading {SYMBOL} {INTERVAL}m candles "
+          f"{START_MONTH:02d}.{START_YEAR} – {END_MONTH:02d}.{END_YEAR} (UTC)")
+    print("=" * 60)
 
-# Создаем сессию
-session = create_session()
+    session = create_session()
 
-all_data = []
-failed_days = []
+    all_data = []
+    failed_months = []
 
-for year in range(start_year, end_year + 1):
-    month_start = start_month if year == start_year else 1
-    month_end = end_month if year == end_year else 12
+    for year in range(START_YEAR, END_YEAR + 1):
+        m_start = START_MONTH if year == START_YEAR else 1
+        m_end = END_MONTH if year == END_YEAR else 12
 
-    for month in range(month_start, month_end + 1):
-        days = calendar.monthrange(year, month)[1]
-        print(f"\n{month:02d}.{year} ({days} days):")
+        for month in range(m_start, m_end + 1):
+            days_in_month = calendar.monthrange(year, month)[1]
 
-        for day in range(1, days + 1):
-            print(f"{day:02d}.{month:02d}.{year}:", end=' ')
+            month_start_dt = datetime.datetime(
+                year, month, 1, 0, 0, 0, tzinfo=datetime.timezone.utc
+            )
+            month_end_dt = datetime.datetime(
+                year, month, days_in_month, 23, 59, 59, tzinfo=datetime.timezone.utc
+            )
+
+            print(f"\n{month:02d}.{year} ({days_in_month} days):", end=' ')
 
             try:
-                df = download_data_for_day(session, year, month, day)
+                df = download_range(session, month_start_dt, month_end_dt)
 
                 if df is not None and len(df) > 0:
                     all_data.append(df)
-                    print(f"{len(df)} records downloaded")
-
-                    # Сохраняем промежуточные данные каждые 5 дней
-                    if len(all_data) % 5 == 0:
-                        temp_df = pd.concat(all_data, ignore_index=True)
-                        temp_file = os.path.join(save_dir, f'temp_backup_{year}_{month:02d}_{day:02d}.csv')
-                        temp_df.to_csv(temp_file, index=False, header=False)
-                        print(f"  💾 Backup saved: {temp_file}")
+                    print(f"✅ {len(df)} candles")
                 else:
-                    print("No data")
-                    failed_days.append(f"{day:02d}.{month:02d}.{year}")
+                    print("❌ no data")
+                    failed_months.append(f"{month:02d}.{year}")
 
             except Exception as e:
-                print(f"Error: {e}")
-                failed_days.append(f"{day:02d}.{month:02d}.{year}")
+                print(f"❌ error: {e}")
+                failed_months.append(f"{month:02d}.{year}")
 
-            # Задержка между днями
-            time.sleep(1)  # Увеличил задержку до 1 секунды
+            time.sleep(REQUEST_DELAY)
 
-if all_data:
-    combined_all = pd.concat(all_data, ignore_index=True)
+    if not all_data:
+        print("\n❌ Nothing downloaded.")
+        return
 
-    # Убираем возможные дубликаты
-    combined_all = combined_all.drop_duplicates(subset=['timestamp'], keep='first')
-    combined_all = combined_all.sort_values('timestamp')
+    combined = pd.concat(all_data, ignore_index=True)
+    combined = combined.drop_duplicates(subset=['timestamp'], keep='first')
+    combined = combined.sort_values('timestamp').reset_index(drop=True)
 
-    combined_file = os.path.join(save_dir, 'ETHUSDT_1m_01-07_2026_ALL.csv')
-    combined_all.to_csv(combined_file, index=False, header=False)
+    combined.to_csv(OUTPUT_FILE, index=False, header=False)
 
     print("\n" + "=" * 60)
     print("✅ Download completed!")
-    print(f"Period: {start_month:02d}.{start_year} - {end_month:02d}.{end_year}")
-    print(f"Total records: {len(combined_all)}")
-    print(f"Total days: {len(combined_all) // 1440}")
-    print(f"File: {combined_file}")
-    print(f"First line: {combined_all.iloc[0]['timestamp']}")
-    print(f"Last line: {combined_all.iloc[-1]['timestamp']}")
+    print(f"Period:        {START_MONTH:02d}.{START_YEAR} – {END_MONTH:02d}.{END_YEAR}")
+    print(f"Total candles: {len(combined)}")
+    print(f"Expected ≈:    {len(combined)} (15m)")
+    print(f"File:          {OUTPUT_FILE}")
+    print(f"First:         {combined.iloc[0]['timestamp']}")
+    print(f"Last:          {combined.iloc[-1]['timestamp']}")
 
-    if failed_days:
-        print(f"\n⚠️  Failed days: {', '.join(failed_days)}")
+    if failed_months:
+        print(f"\n⚠️  Failed months: {', '.join(failed_months)}")
 
     print("=" * 60)
-else:
-    print("\n❌ No data downloaded!")
+
+
+if __name__ == "__main__":
+    main()
